@@ -4,6 +4,9 @@
   "private": true,
   "type": "commonjs",
   "scripts": {
+    "test:natural-recording": "node tests/natural-recording.test.cjs",
+    "test:natural-recording:postgres": "node tests/natural-recording-postgres.cjs",
+    "test:natural-recording:browser": "node tests/natural-recording-browser.cjs",
     "start": "node server.js",
     "test": "node scripts/check-music-dna.cjs && node scripts/check-lae-integrity.cjs && node scripts/check-sonic-workflow.cjs && node scripts/test-sonic-handler.cjs && node tests/all.cjs",
     "test:dna": "node scripts/test-music-dna.cjs",

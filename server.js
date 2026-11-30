@@ -166,6 +166,7 @@ async function grantWelcomeCredits(creatorId=null){if(!pool)return;await ensureC
 const platform=require('./lib/platform').createPlatform({rightsStorage:require('./lib/external-rights').createStorage({storage:music.storage,presign:music.presign,env:process.env}),adSource:async key=>{const s=music.storage();if(!s)throw Error('Ad storage unavailable');const h=await music.headObject(s,key);if(!['audio/mpeg','audio/mp4','audio/ogg'].includes(h.ContentType)||Number(h.ContentLength)>20971520)throw Error('Ad media requires review');return music.presign(s,key,'get',300);},offlineMedia:require('./lib/offline-media').createOfflineMedia({storage:music.storage,presign:music.presign}),pool,me,listenerMe,authAdmin,validOrigin,body,json,env:process.env,releaseProvider:require('./musicapi-sonic').releaseProvider,releaseStorage:require('./lib/release-storage').createReleaseStorage({storage:music.storage,presign:music.presign}),onPublished:sendReleasePush});
 const credits=require('./lib/credits');
 const descriptionStudio=require('./lib/description-studio').create({pool,me,validOrigin,body,json,env:process.env,grant:grantWelcomeCredits});
+const naturalRecording=require('./lib/natural-recording').create({pool,me,body,json,validOrigin,env:process.env});
 const server=http.createServer((req,res)=>require('./lib/request-context').run({},async()=>{try{const url=new URL(req.url,'http://localhost');const p=url.pathname;
  if(await platform.guard(req,res,url))return;
  req.adminPrincipal=await platform.admins.resolve(req);const access=platform.admins.access(req.adminPrincipal,url,req.method);req.adminAccess=access.allowed;
@@ -176,6 +177,7 @@ const server=http.createServer((req,res)=>require('./lib/request-context').run({
  if(platform.admins.protectedPath(p)&&!publicAdmin.includes(p)&&!req.adminAccess){const error=Object.assign(Error(access.needs_mfa?'Verify your administrator session, then retry this action.':req.adminPrincipal?'This administrator role cannot access this operation.':'Administrator sign-in required.'),{status:req.adminPrincipal?403:401});if(access.needs_mfa)error.code='admin_reauthentication_required';throw error;}
 
  if(await platform.guardAccount(req,res))return;
+  if(await naturalRecording.handle(req,res,url))return;
  if(await require('./lib/artist-access').guard(req,res,url,{pool,me,json,env:process.env}))return;
  if(await platform.handler(req,res,url))return;
  if(await require('./artist-voice')(req,res,p,{me,pool,validOrigin,storage:music.storage,presign:music.presign,headObject:music.headObject}))return;

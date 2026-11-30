@@ -1,4 +1,5 @@
 'use strict';
+require('./natural-recording.test.cjs');
 require('./background-job.test.cjs');
 require('./community-campaigns.test.cjs');
 require('./external-uploads.test.cjs');
