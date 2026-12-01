@@ -1219,9 +1219,10 @@
     display:flex;
     justify-content:space-between;
     gap:18px;
-    font-size:9px;
+    font-size:14px;
     color:#818ca4
   }
+  .site-footer a{min-height:32px;display:inline-flex;align-items:center}
   .site-footer>a:first-child{
     font-weight:700;
     letter-spacing:.06em
@@ -1873,7 +1874,7 @@
       font-size:14px
     }
     .site-footer{
-      font-size:8px;
+      font-size:14px;
       gap:12px;
       padding:20px 18px
     }

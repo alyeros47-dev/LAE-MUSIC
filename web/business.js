@@ -1,6 +1,6 @@
 // Shared public copy is rendered by the server from the approved platform rules.
-export const publicContentPaths=['/about','/about-us','/business','/how-it-works','/affiliate-program','/publishing-policy','/faq'];
-const publicSearchPaths=[...publicContentPaths,'/','/index.html','/start','/get-started','/premium'];
+export const publicContentPaths=['/about','/about-us','/business','/how-it-works','/affiliate-program','/publishing-policy','/faq','/privacy','/privacy-policy','/terms','/terms-of-service','/contact','/contact-us'];
+const publicSearchPaths=[...publicContentPaths,'/','/index.html','/start','/get-started','/premium','/external-upload-packages'];
 let initial;
 const pages=new Map();
 try{initial=JSON.parse(document.getElementById('public-information-data')?.textContent||'null');}catch{}

@@ -1,0 +1,27 @@
+name: AdSense readiness checks
+on:
+  pull_request:
+    paths: ['lib/adsense-readiness.js', 'lib/site-legal.js', 'lib/public-information.js', 'lib/platform.js', 'lib/community-campaigns.js', 'web/business.js', 'web/index.html', 'web/ui.css', 'web/ads.txt', 'tests/adsense-*', '.github/workflows/adsense-readiness-tests.yml']
+permissions:
+  contents: read
+jobs:
+  public-readiness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/adsense-readiness-browser.cjs
+      - run: node tests/public-information-browser.cjs
+      - run: node tests/community-campaigns-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: adsense-readiness-previews
+          path: artifacts/adsense-*.png
