@@ -4,6 +4,9 @@
   "private": true,
   "type": "commonjs",
   "scripts": {
+    "test:adsense": "node tests/adsense-readiness.test.cjs",
+    "test:adsense:browser": "node tests/adsense-readiness-browser.cjs",
+    "verify:adsense:public": "node scripts/check-adsense-public.cjs",
     "start": "node server.js",
     "test": "node scripts/check-music-dna.cjs && node scripts/check-lae-integrity.cjs && node scripts/check-sonic-workflow.cjs && node scripts/test-sonic-handler.cjs && node tests/all.cjs",
     "test:dna": "node scripts/test-music-dna.cjs",
