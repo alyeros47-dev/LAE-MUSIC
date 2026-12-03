@@ -34,6 +34,7 @@ function fixture() {
     queries = [];
   let id = 7,
     authorized = true,
+    deleted = false,
     origin = true,
     puts = 0,
     training = 0,
@@ -46,6 +47,7 @@ function fixture() {
     async query(sql, args = []) {
       queries.push(sql);
       let rows = [];
+      if(sql.startsWith("SELECT id FROM creators WHERE id=$1 AND deleted_at IS NULL"))rows=deleted?[]:[{id}];
       if(sql.includes("FROM artist_subscriptions"))rows=[{id:1,plan:"starter"}];
       if (
         sql.startsWith("SELECT") &&
@@ -134,6 +136,7 @@ function fixture() {
   };
   return {
     profiles,
+    set deleted(value){deleted=value;},
     failures,
     set taskReply(value){taskReply=value;},
     set taskHttp(value){taskHttp=value;},
@@ -372,3 +375,5 @@ test('an immediate verification rejection is also retained and cannot be retried
  const f=fixture(),bytes=await audio();f.trainingReply=verificationFailure;
  await withUpstream(f,async()=>{const upload=await f.request('/api/voice/upload','POST',{type:'audio/wav',bytes:bytes.length,consent:true});await f.request(upload.data.url,'PUT',bytes,{'content-type':'audio/wav'});const train=await f.request('/api/voice/train','POST',{});assert.equal(train.status,502);assert.equal(train.data.failure.code,'voice_verification_required');assert.equal(f.training,1);assert.equal((await f.request('/api/voice/train','POST',{})).status,409);assert.equal(f.training,1);});
 });
+
+test("an in-flight voice request cannot recreate a deleted artist profile",async()=>{const f=fixture();f.deleted=true;const r=await f.request("/api/voice/upload","POST",{type:"audio/wav",bytes:100000,consent:true});assert.equal(r.status,401);assert.equal(f.puts,0);assert.equal(f.training,0);assert.equal(f.profiles.size,0);});
