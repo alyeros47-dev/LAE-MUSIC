@@ -23,6 +23,7 @@ permissions:
   contents: read
 jobs:
   account-access:
+    if: github.event_name != 'workflow_dispatch' || !inputs.live_deletion_smoke
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
