@@ -50,7 +50,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node tests/account-recovery-browser.cjs && node tests/account-deletion-browser.cjs
   live-deletion-verification:
-    if: github.event_name == 'workflow_dispatch' && inputs.live_deletion_smoke && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/account-deletion-live-check')
+    if: github.event_name == 'workflow_dispatch' && inputs.live_deletion_smoke && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
