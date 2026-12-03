@@ -15,8 +15,8 @@ android {
         applicationId = "com.laemusic.listener"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3.0-preview"
+        versionCode = 4
+        versionName = "0.3.1-preview"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "API_ORIGIN", "\"https://lae-music.com\"")
         // No live product or purchase can be enabled by a client preference.
