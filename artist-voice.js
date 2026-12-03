@@ -102,9 +102,7 @@ module.exports = async function voice(req, res, p, ctx) {
       const db = await pool.connect();
       try {
         await db.query("BEGIN");
-        await db.query("SELECT id FROM creators WHERE id=$1 FOR UPDATE", [
-          user.id,
-        ]);
+        if (!(await db.query("SELECT id FROM creators WHERE id=$1 AND deleted_at IS NULL FOR UPDATE", [user.id])).rowCount) throw Object.assign(Error("This account has been deleted."),{status:401});
         const current = (
           await db.query(
             "SELECT status,task_id FROM artist_voice_profiles WHERE creator_id=$1",
@@ -199,9 +197,7 @@ module.exports = async function voice(req, res, p, ctx) {
       const db = await pool.connect();
       try {
         await db.query("BEGIN");
-        await db.query("SELECT id FROM creators WHERE id=$1 FOR UPDATE", [
-          user.id,
-        ]);
+        if (!(await db.query("SELECT id FROM creators WHERE id=$1 AND deleted_at IS NULL FOR UPDATE", [user.id])).rowCount) throw Object.assign(Error("This account has been deleted."),{status:401});
         const x = (
           await db.query(
             "SELECT object_key,status FROM artist_voice_profiles WHERE creator_id=$1",
@@ -265,9 +261,7 @@ module.exports = async function voice(req, res, p, ctx) {
       let x, reference, store;
       try {
         await db.query("BEGIN");
-        await db.query("SELECT id FROM creators WHERE id=$1 FOR UPDATE", [
-          user.id,
-        ]);
+        if (!(await db.query("SELECT id FROM creators WHERE id=$1 AND deleted_at IS NULL FOR UPDATE", [user.id])).rowCount) throw Object.assign(Error("This account has been deleted."),{status:401});
         if(!local)await require('./lib/artist-access').requirePackage(db,user.id,process.env,{lock:true});
         x = (
           await db.query(
@@ -479,7 +473,7 @@ module.exports = async function voice(req, res, p, ctx) {
           const db=await pool.connect();
           try{
             await db.query('BEGIN');
-            await db.query('SELECT id FROM creators WHERE id=$1 FOR UPDATE',[user.id]);
+            if(!(await db.query('SELECT id FROM creators WHERE id=$1 AND deleted_at IS NULL FOR UPDATE',[user.id])).rowCount)throw Object.assign(Error('This account has been deleted.'),{status:401});
             const current=(await db.query('SELECT object_key,task_id,persona_id,status FROM artist_voice_profiles WHERE creator_id=$1',[user.id])).rows[0];
             // A slow poll must not overwrite a newer sample or ready profile.
             if(current?.task_id===x.task_id&&current.status==='training'){

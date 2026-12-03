@@ -35,7 +35,10 @@
     "test:guest-bank:browser": "node tests/guest-bank-checkout-browser.cjs",
     "test:campaigns": "node --test tests/community-campaigns.test.cjs",
     "test:campaigns:postgres": "node tests/community-campaigns-postgres.cjs",
-    "test:campaigns:browser": "node tests/community-campaigns-browser.cjs"
+    "test:campaigns:browser": "node tests/community-campaigns-browser.cjs",
+    "test:deletion": "node tests/account-deletion.test.cjs",
+    "test:deletion:postgres": "node tests/account-deletion-postgres.cjs",
+    "test:deletion:browser": "node tests/account-deletion-browser.cjs"
   },
   "engines": {
     "node": ">=20"

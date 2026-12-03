@@ -1,5 +1,6 @@
+import {mountDeletion} from './account-deletion.js';
 // Shared public copy is rendered by the server from the approved platform rules.
-export const publicContentPaths=['/about','/about-us','/business','/how-it-works','/affiliate-program','/publishing-policy','/faq','/privacy','/privacy-policy','/terms','/terms-of-service','/contact','/contact-us'];
+export const publicContentPaths=['/about','/about-us','/business','/how-it-works','/affiliate-program','/publishing-policy','/faq','/privacy','/privacy-policy','/terms','/terms-of-service','/contact','/contact-us','/delete-account'];
 const publicSearchPaths=[...publicContentPaths,'/','/index.html','/start','/get-started','/premium','/external-upload-packages'];
 let initial;
 const pages=new Map();
@@ -32,5 +33,5 @@ export async function syncPublicMetadata(url,{api,active=()=>true}){
 }
 export async function businessPage(view,url,{api}){
  const page=await load(url,api);
- if(!view.active||view.active()){if(page?.html){apply(page);view.set(page.html);}else throw Error('Public information is temporarily unavailable. Please try again.');}
+ if(!view.active||view.active()){if(page?.html){apply(page);view.set(page.html);if(page.path==='/delete-account')await mountDeletion(view,api);}else throw Error('Public information is temporarily unavailable. Please try again.');}
 }
