@@ -9,8 +9,16 @@ on:
       - 'web/account-security.js'
       - 'tests/account-recovery-*.cjs'
       - 'tests/account-security*'
+      - 'tests/account-deletion*'
+      - 'web/account-deletion.js'
+      - 'migrations/043-account-deletion.sql'
       - '.github/workflows/account-access-tests.yml'
   workflow_dispatch:
+    inputs:
+      live_deletion_smoke:
+        description: 'Owner-authorized production smoke: create and delete one disposable listener, email the configured owner Gmail alias; no paid actions'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -37,6 +45,23 @@ jobs:
       - run: npm ci
       - run: node tests/account-security.test.cjs && node tests/account-login.test.cjs
       - run: LAE_EMAIL_TESTS=1 node tests/smtp.test.cjs
-      - run: node tests/background-job-postgres.cjs && node tests/account-recovery-postgres.cjs && node tests/account-roles-postgres.cjs
+      - run: node tests/background-job-postgres.cjs && node tests/account-recovery-postgres.cjs && node tests/account-roles-postgres.cjs && node tests/account-deletion-postgres.cjs
       - run: npx playwright install --with-deps chromium
-      - run: node tests/account-recovery-browser.cjs
+      - run: node tests/account-recovery-browser.cjs && node tests/account-deletion-browser.cjs
+  live-deletion-verification:
+    if: github.event_name == 'workflow_dispatch' && inputs.live_deletion_smoke && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --omit=dev
+      - name: Verify real delivery and erase only the disposable listener created by this test
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          LAE_DELETION_LIVE_TEST: 'true'
+        run: node scripts/verify-account-deletion-live.cjs
