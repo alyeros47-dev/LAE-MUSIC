@@ -14,7 +14,8 @@ Confirmed accounts lose sessions, social identities and public profile data.
 Personal listening data and comments are deleted/anonymized; owned songs are
 removed from the catalog; lyrics and voice profiles are erased. Tombstone IDs
 remain for referential integrity of legally retained financial records.
-Financial balances, referrals, transactions and eligible streaming evidence are
+Offline grants are revoked; cryptographic verification evidence is preserved
+for past eligible streams. Financial balances, referrals, transactions and eligible streaming evidence are
 not forfeited, reassigned, paid or recalculated by deletion. Immutable artist
 notifications contain fixed status text and no personal message content.
 
