@@ -193,6 +193,7 @@ internal val Panel=Color(0xFF191923)
         TextButton(onClick={context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("${BuildConfig.API_ORIGIN}/account?role=listener")))}){Text("Manage account") }
         TextButton(onClick=model::logout){Text("Sign out")}
     }
+    TextButton(onClick={context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("${BuildConfig.API_ORIGIN}/delete-account")))},modifier=Modifier.testTag("delete-account")){Text("Delete account and data")}
     Spacer(Modifier.height(12.dp));Row {TextButton(onClick={context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("${BuildConfig.API_ORIGIN}/about")))}){Text("About LAE-MUSIC")};TextButton(onClick={context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("${BuildConfig.API_ORIGIN}/publishing-policy")))}){Text("Publishing policy")}}
 }}
 @Composable private fun SearchSheet(s:ListeningState,model:ListeningViewModel){var query by remember{mutableStateOf(s.query)};Column(Modifier.padding(bottom=30.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){Text("Search music",style=MaterialTheme.typography.headlineSmall);OutlinedTextField(query,{query=it},label={Text("Song or artist")},singleLine=true,modifier=Modifier.fillMaxWidth());Button(onClick={model.search(query);model.explore(true);model.select(Destination.DISCOVER);model.dismiss()},modifier=Modifier.fillMaxWidth()){Text("Search")}}}

@@ -170,7 +170,7 @@ class NativeListeningTest {
             compose.waitUntil(15000){var ready=false;instrumentation.runOnMainSync {ready=player.mediaItemCount==2};ready}
             instrumentation.runOnMainSync {assertEquals(setOf("1","2"),(0 until player.mediaItemCount).map {player.getMediaItemAt(it).mediaId}.toSet())}
             scenario!!.recreate();compose.onAllNodesWithTag("music-preferences").assertCountEquals(0)
-            compose.onNodeWithTag("bottom-nav-Profile").performClick();compose.onNodeWithTag("edit-music-preferences").performClick()
+            compose.onNodeWithTag("bottom-nav-Profile").performClick();compose.onNodeWithTag("delete-account").performScrollTo().assertIsDisplayed();compose.onNodeWithTag("edit-music-preferences").performScrollTo().performClick()
             compose.onNodeWithTag("music-choice-SECULAR").performClick();compose.onNodeWithTag("save-music-preferences").performScrollTo().performClick()
             compose.waitUntil(15000){context.graph.discovery.songs.value.map {it.id}==listOf("3")}
             compose.waitUntil(15000){var changed=false;instrumentation.runOnMainSync {changed=player.currentMediaItem?.mediaId=="3" && player.mediaItemCount==1};changed}
