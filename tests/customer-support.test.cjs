@@ -17,8 +17,8 @@ function harness(reply={answer:'Open Premium listening and choose your plan. Off
 }
 test('knowledge reflects actual artist packages, Premium, milestones and voice limitations',()=>{
  const a=id=>kb.articles.find(x=>x.id===id).text;
- for(const item of ['Starter: $6/year, 3 generations','Growth: $10/year, 6 generations','Premium: $20/year, 15 generations'])assert(a('packages').includes(item));
- assert.match(a('premium'),/\$1\.80 for 90 days/);assert.match(a('commissions'),/20% direct.*10% team/);assert.match(a('commissions'),/no percentage-based indirect artist/);assert.match(a('milestones'),/Next 10,000 additional qualifying creators: \$9,000/);assert.match(a('voice'),/no separate verification phrase/);assert.match(a('offline'),/not MP3 exports/);assert.match(a('downloads'),/artist’s generated audio file/);
+ for(const item of ['is $6 for 10 complete music generations','first 100 verified artist accounts','one promotional song per 24 hours'])assert(a('packages').includes(item));
+ assert.match(a('premium'),/\$1\.80 for 90 days/);assert.match(a('commissions'),/temporarily paused/);assert.match(a('milestones'),/previously earned balances are preserved/);assert.match(a('voice'),/no separate verification phrase/);assert.match(a('offline'),/not MP3 exports/);assert.match(a('downloads'),/artist’s generated audio file/);
  assert(!JSON.stringify(kb).includes('undefined'));assert.equal(kb.version.length,64);
 });
 test('WhatsApp validation rejects original typo and accepts corrected contact',()=>{assert.equal(support.phone('+2347040728318'),'2347040728318');assert.throws(()=>support.phone('+23470407228318'));assert.throws(()=>support.phone('javascript:bad'));});
@@ -56,7 +56,7 @@ test('approved royalty percentages pass validation; invented amounts and false g
 const officialExamples={
  royalties:'We help eligible artists earn from qualifying streams. Eligible revenue after approved deductions is split 50% to our artist royalty pool and 50% to LAE-MUSIC. Artists share the pool according to qualifying streams, so earnings vary.',
  company:'We bring music creation, publishing and streaming together. You can create original songs, publish them and earn royalties from qualifying streams. Choose an artist package and create your account to get started.',
- packages:'Our yearly packages are Starter $6 with 3 generations, Growth $10 with 6 generations, and Premium $20 with 15 generations. Each generation produces two tracks, each with its own code. Publish your completed Studio release from the artist workspace.',
+ packages:'Our optional $6 Music Generation Pack includes 10 complete music generations and up to 20 song outputs. Each generation produces up to two songs with separate publishing codes. Artist registration is free. Publish completed Studio songs from the artist workspace; previous annual memberships stay unchanged.',
  premium:'Our Three-Month Premium plan costs $1.80 and includes ad-free listening and in-app offline listening on supported browsers.',
  commissions:'Our Premium referrals earn 20% directly and 10% on qualifying second-level team sales, reviewed quarterly. Artist referrals earn 20% directly, with creator milestone rewards for qualifying indirect paying creators.',
  payment:'Our customer representative needs to investigate the missing access because you have already checked the account and refreshed. Keep your payment reference for the representative; please do not post private payment details here.'

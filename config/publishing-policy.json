@@ -7,9 +7,9 @@
   "business_details": [
     "Our platform enables independent creators to generate original AI-powered music using our integrated music production studio, publish their completed songs on LAE-MUSIC, and earn revenue from eligible streaming activity.",
     "Listeners can discover and stream eligible music published on LAE-MUSIC.",
-    "Creators may also publish eligible music made with external AI services using a separate annual external-upload package and account-linked upload codes."
+    "Creators may also publish eligible original recordings, external AI music and previously released songs with distribution rights using a separate annual external-upload package and account-linked upload codes."
   ],
-  "publishing_notice": "Publish your LAE-MUSIC Studio recordings with their generation codes, or eligible externally generated AI music with a separate external-upload package and its account-linked codes.",
+  "publishing_notice": "Publish your LAE-MUSIC Studio recordings with their generation codes, or eligible original recordings and external AI music with a separate external-upload package and its account-linked codes.",
   "rights_notice": "AI-generated music is not automatically copyright-free or exempt from licensing requirements. Creators must hold the necessary rights and permissions for their lyrics, recordings, voices, artwork and other contributions. All releases remain subject to content moderation, complaints and takedown procedures.",
   "own_lyrics_notice": "Creators may supply their own original lyrics and production instructions in LAE-MUSIC Studio, subject to our content policies. External recordings require a separate external-upload entitlement.",
   "allowances_notice": "Annual packages: Starter $6/year includes 3 generations and up to 6 tracks; Growth $10/year includes 6 generations and up to 12 tracks; Premium $20/year includes 15 generations and up to 30 tracks. Each generation produces two separate tracks with individual publishing codes. Additional-generation prices remain configurable pending approval. Existing purchased benefits are preserved.",
@@ -23,7 +23,7 @@
     "Describe your song, or supply your own original lyrics and production instructions within the current Gospel Studio configuration.",
     "Generate your completed song in LAE-MUSIC Studio and review the recording and its generation record.",
     "Publish from your saved Studio release, or upload the original generated recording using its account-linked upload code. Confirm the required rights declaration.",
-    "For music made with external AI services, choose a separate external-upload package, generate an account-linked code, and upload your eligible recording. Supporting rights documents need approval before royalty withdrawal.",
+    "Choose Upload Existing Music for original recordings, external AI music or previously released songs you have commercial distribution rights to publish. Use your selected launch upload benefit or a separate external-upload package. Supporting rights documents need approval before royalty withdrawal.",
     "Listeners discover and stream published music. Creators earn royalties from eligible streaming activity under the platform's applicable terms and review process."
   ],
   "faqs": [

@@ -285,6 +285,8 @@ if(p==='/api/demo/activate'&&req.method==='POST')return json(res,503,{error:'Leg
  if(p==='/api/artist/studio-allowance'&&req.method==='GET'){
  if(!pool)return json(res,503,{error:'Database unavailable'});
  const u=await me(req);if(!u)return json(res,401,{error:'Sign in first'});
+ const fresh=await require('./lib/launch-release').generationState(pool,u.id);
+ if(fresh.free+fresh.paid>0&&!await require('./lib/artist-launch-access').owner(pool,u.id))return json(res,200,{active:true,plan:null,included_generations:fresh.free+fresh.paid,used_generations:0,remaining_generations:fresh.free+fresh.paid,tracks_per_generation:2,studio_integration_active:true,notice:'Your music generation credits are ready.'});
  const launch=await require('./lib/artist-launch-access').allowance(pool,u.id);
  const sub=await pool.query("SELECT id,plan,expires_at,included_generations FROM artist_subscriptions WHERE artist_id=$1 AND status='paid' AND starts_at<=NOW() AND expires_at>NOW() AND NOT payment_hold ORDER BY expires_at DESC LIMIT 1",[u.id]);
  if(launch&&(launch.owner_unlimited||launch.remaining_generations>0||!sub.rowCount))return json(res,200,launch);

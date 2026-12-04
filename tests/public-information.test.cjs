@@ -13,15 +13,13 @@ test('all public information is in the first HTML response without login, cookie
  }
  assert.equal(titles.size,publicInfo.PATHS.length);
 });
-test('public prices, allowances, affiliate eligibility and approved rates match current authoritative rules',()=>{
- const plans=require('../lib/publishing-policy').packages(),artist=publicInfo.page('/how-it-works').html,affiliate=publicInfo.page('/affiliate-program').html,config=require('../lib/affiliate-framework').disclosure();
- for(const p of Object.values(plans)){assert(artist.includes(p.name+' — $'+p.usd+'/year: '+p.studioGenerations+' music generations, up to '+p.uploads+' tracks.'));}
- assert.equal(config.premium_individual_allocations_enabled,true);assert.equal(config.individual_premium_rates.direct,20);assert.equal(config.individual_premium_rates.quarterly_team,10);
- for(const text of ['20% direct','10% quarterly','$0.36','$0.18','$0.90','two referral steps','December 20','December 21–31','Withdrawals require verified available funds','Artist packages pay 20% directly. Verified paying creators two referral steps below you count toward creator milestone rewards.','Extra-generation commissions still await approval'])assert(affiliate.includes(text),text);
- assert(!/15%|25%|historical Premium.*5%|guaranteed income\./.test(affiliate.replace('not guaranteed income.','')));
+test('launch pricing is separate from unchanged annual memberships and affiliate rates stay preserved while promotions pause',()=>{
+ const artist=publicInfo.page('/how-it-works').html,affiliate=publicInfo.page('/affiliate-program').html,config=require('../lib/affiliate-framework').disclosure();
+ for(const text of ['Music Generation Pack — $6','10 complete AI music generations','up to 20 song outputs','first 100 verified artists','every 24 hours','seven full UTC days','your allocation is $10'])assert(artist.includes(text),text);
+ assert(!artist.includes('Growth — $10/year'));assert(!artist.includes('Premium — $20/year'));assert(affiliate.includes('programme is paused'));assert(!affiliate.includes('20% direct'));
+ assert.equal(config.individual_premium_rates.direct,20);assert.equal(config.individual_premium_rates.quarterly_team,10);
+ const plans=require('../lib/publishing-policy').packages();assert.equal(plans.starter.studioGenerations,3);assert.equal(plans.growth.studioGenerations,6);assert.equal(plans.professional.studioGenerations,15);
  const pricing=require('../lib/premium-pricing').catalog();for(const p of pricing.plans)assert(publicInfo.page('/premium').html.includes('$'+(p.usd_minor/100).toFixed(2)+' for '+p.days));
- assert(artist.includes('seven full UTC days'));assert(artist.includes('your allocation is $10'));assert(artist.includes('remain')||artist.includes('stay online'));
- assert(artist.includes('one year'));assert(artist.includes('separate consent'));assert(artist.includes('two separate tracks'));
 });
 test('existing publishing and full refund terms remain present and no unapproved extra-generation price is advertised',()=>{
  const policy=require('../lib/financial-policy').disclosure(),publishing=publicInfo.page('/publishing-policy').html;
