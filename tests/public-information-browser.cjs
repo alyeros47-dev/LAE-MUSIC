@@ -30,7 +30,7 @@ const AxeBuilder=require('@axe-core/playwright').default,{runtime}=require('./ru
   // Public copy survives unavailable account/configuration APIs on a direct load.
   await page.route('**/api/**',route=>route.abort('failed'));await page.goto(origin+'/affiliate-program');await page.getByRole('heading',{name:'Affiliate programme',exact:true}).waitFor();assert(await page.getByRole('heading',{name:'The affiliate programme is paused',exact:true}).isVisible());
   await page.unroute('**/api/**');
-  assert.equal(await page.locator('a[href^="/partners"]:visible').count(),0);await page.goto(origin+'/partners');await page.waitForURL('**/partners');await page.waitForFunction(()=>!document.querySelector('link[rel="canonical"]')&&document.querySelector('meta[name="robots"]').content==='noindex,follow');assert.equal(await page.getByRole('heading',{name:'About LAE-MUSIC',exact:true}).count(),0);
+  assert.equal(await page.locator('a[href^="/partners"]:visible').count(),0);await page.goto(origin+'/partners');await page.waitForURL('**/partners');await page.waitForFunction(()=>!document.querySelector('link[rel="canonical"]')&&document.querySelector('meta[name="robots"]')?.content==='noindex,follow');assert.equal(await page.getByRole('heading',{name:'About LAE-MUSIC',exact:true}).count(),0);
   assert.deepEqual(violations,[]);assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);assert.deepEqual(await page.evaluate(()=>window.cspViolations),[]);
   // WebKit's screenshot tool injects "body {}" to sync animations. Capture evidence
   // only after asserting the complete customer journey has no CSP violations.
