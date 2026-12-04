@@ -3,6 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),vm=require(
 const source=fs.readFileSync('server.js','utf8'),start=source.indexOf('const music=(function()'),end=source.indexOf('})().create({pool,me,authAdmin});',start)+'})().create({pool,me,authAdmin});'.length;
 const PLANS=require('../lib/plans');
 function provenance(sql,args=[]){
+ if(sql.startsWith('SELECT 1 FROM launch_generation_usage')||sql.startsWith('SELECT 1 WHERE EXISTS(SELECT 1 FROM launch_claims'))return {rowCount:0,rows:[]};
  const row=x=>({rowCount:1,rows:[x]});
  if(sql.startsWith('SELECT 1 FROM artist_owner_access')||sql.startsWith('SELECT 1 FROM artist_free_music_usage'))return {rowCount:0,rows:[]};
  if(sql.startsWith('SELECT id FROM generation_records'))return row({id:19});
@@ -23,6 +24,7 @@ test('reserving an interrupted upload verifies existing audio before skipping it
   const queries=[],network=[];
   const row=x=>({rowCount:1,rows:[x]});
   const pool={query:async(sql,args=[])=>{
+   if(sql.startsWith('SELECT 1 FROM launch_generation_usage'))return {rowCount:0,rows:[]};
    if(sql.startsWith('SELECT * FROM external_upload_codes'))return {rowCount:0,rows:[]};
    queries.push(sql);
    if(sql.startsWith('SELECT 1 FROM artist_owner_access')||sql.startsWith('SELECT 1 FROM artist_free_music_usage'))return {rowCount:0,rows:[]};
@@ -45,7 +47,7 @@ test('reserving an interrupted upload verifies existing audio before skipping it
    assert.equal(opt.method,undefined);return new Response(mode==='corrupt'?Buffer.alloc(audio.length,9):audio);
   }});
   const r=await call('/api/music/upload/start',{method:'POST',body:{rightsConfirmed:true,uploadCode:'A'.repeat(36),title:'Resume original',genre:'Gospel',audioMime:'audio/mpeg',audioBytes:audio.length,coverMime:'image/png',coverBytes:1024}});
-  assert.equal(r.status,201);assert.equal(r.body.id,12);assert.equal(r.body.resumed,true);assert.equal(r.body.audio_already_stored,mode==='stored');
+  assert.equal(r.status,201,JSON.stringify(r.body));assert.equal(r.body.id,12);assert.equal(r.body.resumed,true);assert.equal(r.body.audio_already_stored,mode==='stored');
   assert(!queries.some(sql=>sql.startsWith('INSERT')));assert(!network.includes('PUT'));
  }
 });

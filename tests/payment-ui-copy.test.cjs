@@ -20,7 +20,7 @@ test('normal policy section retains the complete refund wording through the publ
   const initial=await app.request(path);assert(initial.text.includes(html),'initial page and public API agree');
   if(path==='/publishing-policy'){for(const key of ['complaints','royalties','artist','premium','studio','currency'])assert(html.includes(e(policy[key])),key);assert(html.includes('id="refunds"'));}
   else assert(!html.includes('id="refunds"'));
-  if(path==='/how-it-works'){assert(html.includes('two separate tracks'));assert(html.includes('50% of the remaining 70%'));}
+  if(path==='/how-it-works'){assert(html.includes('two songs per generation'));assert(html.includes('50% of the remaining 70%'));}
  }
  assert.deepEqual((await app.request('/api/platform/financial-policy')).json(),policy);
 

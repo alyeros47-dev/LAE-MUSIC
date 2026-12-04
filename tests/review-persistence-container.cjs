@@ -230,8 +230,8 @@ async function boot(name) {
     assert(Buffer.from(await r.arrayBuffer()).equals(audio.subarray(0, 64)));
     const state = await api("/api/platform/session");
     assert.equal(state.data.review_environment, "persistent_review");
-    phase = "retained promotional access";
-    assert.equal(state.data.artist.promotion, true);
+    phase = "retained independent staging access";
+    assert.equal(state.data.artist.promotion, false);
     assert.equal(state.data.artist.owner_unlimited, false);
     assert.equal(
       // This legacy staging handler retains its separate two-request sandbox quota.

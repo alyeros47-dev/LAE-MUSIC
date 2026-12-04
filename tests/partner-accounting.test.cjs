@@ -159,7 +159,7 @@ test("ordinary artists cannot select another owner through a query parameter, an
       release() {},
     };
   const platform = createPlatform({
-    pool: { connect: async () => db, query: async (sql,args)=>{calls.push(sql);assert.equal(args[0],7);return {rows:[sql.includes('affiliate_participation_events')?{participating:true}:{product:'artist_subscription'}]};} },
+    pool: { connect: async () => db, query: async (sql,args)=>{if(sql.includes('lae_affiliate_awards_enabled'))return {rows:[{enabled:true}]};calls.push(sql);assert.equal(args[0],7);return {rows:[sql.includes('affiliate_participation_events')?{participating:true}:{product:'artist_subscription'}]};} },
     me: async () => ({ id: 7 }),
     listenerMe: async () => null,
     authAdmin: () => false,
