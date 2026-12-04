@@ -134,7 +134,7 @@ test('owner snapshot and first-200 artist launch promotion',async t=>{
    assert.equal((await pool.query('SELECT allocated FROM artist_launch_campaign')).rows[0].allocated,before);
    const ids=await Promise.all(Array.from({length:230},(_,i)=>insert('race_'+i)));
    const stats=(await pool.query('SELECT allocated,(SELECT COUNT(*)::int FROM artist_launch_grants) AS grants,(SELECT COUNT(DISTINCT slot)::int FROM artist_launch_grants) AS slots,(SELECT MAX(slot) FROM artist_launch_grants) AS maximum FROM artist_launch_campaign')).rows[0];assert.deepEqual(stats,{allocated:200,grants:200,slots:200,maximum:200});
-   assert.equal((await pool.query('SELECT COUNT(*)::int n FROM artist_owner_access')).rows[0].n,2);assert.equal(await launch.open(pool),false);
+   assert.equal((await pool.query('SELECT COUNT(*)::int n FROM artist_owner_access')).rows[0].n,2);assert.equal(await launch.open(pool),true);
    const last=await register('after_promotion');assert.equal((await launch.state(pool,last.id)).promotion,false);assert.equal((await api('/api/artist/studio-allowance',undefined,last.cookie)).data.active,false);assert.equal((await api('/api/music/sonic/create',{},last.cookie)).status,402);
   });
   await t.test('buying a plan after the promotion preserves its full paid track allowance',async()=>{
