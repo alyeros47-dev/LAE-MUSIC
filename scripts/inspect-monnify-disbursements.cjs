@@ -9,7 +9,7 @@ async function inspect({key=process.env.RENDER_API_KEY,fetcher=fetch}={}){
  const raw=await render(''),service=raw.service||raw;
  if(service.id!==SERVICE||!serviceValid(service))throw Error('Unexpected service');
  const env=inventory(await render('/env-vars?limit=100'));
- const report={production_writes:0,transfer_requests:0,merchant_authorization:'requires_provider_confirmation',live:{},sandbox:{},approved_minimums:require('../config/affiliate-payouts.json').minimum_ngn_minor===500000&&require('../config/affiliate-payouts.json').minimum_usd_minor===400,payout_schedule:require('../config/affiliate-payouts.json').schedule};
+ const report={production_writes:0,transfer_requests:0,local_configuration:{bank_details_encryption_key_configured:/^[a-f0-9]{64}$/.test(env.AFFILIATE_PAYOUT_KEY||env.ACCOUNT_EMAIL_KEY||''),live_base_url_correct:env.MONNIFY_BASE_URL==='https://api.monnify.com'},merchant_authorization:'requires_provider_confirmation',live:{},sandbox:{},approved_minimums:require('../config/affiliate-payouts.json').minimum_ngn_minor===500000&&require('../config/affiliate-payouts.json').minimum_usd_minor===400,payout_schedule:require('../config/affiliate-payouts.json').schedule};
  for(const mode of ['live','sandbox']){
   const prefix=mode==='live'?'MONNIFY_':'MONNIFY_SANDBOX_',base=mode==='live'?'https://api.monnify.com':'https://sandbox.monnify.com';
   const apiKey=env[prefix+'API_KEY'],secret=env[prefix+'SECRET_KEY'],contract=env[prefix+'CONTRACT_CODE'],wallet=env[prefix+'DISBURSEMENT_SOURCE_ACCOUNT']||env[prefix+'WALLET_ACCOUNT_NUMBER'];

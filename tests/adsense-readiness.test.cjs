@@ -25,7 +25,7 @@ test('verification uses the supplied publisher; exact loader is gated until publ
 test('current package and publishing copy preserves actual rules without promising free external uploads or completed payouts',()=>{
  const external=info.page('/external-upload-packages').html;for(const plan of Object.values(require('../config/external-upload-packages.json').plans)){assert(external.includes('$'+(plan.usd_minor/100).toFixed(2)+'/year: '+plan.songs+' songs.'));}assert(external.includes('do not include Studio generations'));assert(external.includes('before your first royalty withdrawal'));
  const policy=info.page('/publishing-policy').html;assert(policy.includes('External AI recordings require a separate active external-upload package'));assert(policy.includes('completed generation record'));assert(policy.includes('not automatically copyright-free'));
- assert(info.page('/how-it-works').html.includes('limited one-generation promotion'));assert(info.page('/affiliate-program').html.includes('Bank payouts are not enabled yet'));
+ assert(info.page('/how-it-works').html.includes('limited one-generation promotion'));assert(info.page('/affiliate-program').html.includes('after bank confirmation'));assert.equal(require('../config/affiliate-payouts.json').enabled,false);
  for(const path of ['/privacy','/terms','/contact','/external-upload-packages'])assert(info.sitemap().includes('<loc>https://lae-music.com'+path+'</loc>'));
  const shell=fs.readFileSync('web/index.html','utf8');assert(!/adsbygoogle\.push|enable_page_level_ads|data-ad-slot/.test(shell));
 });

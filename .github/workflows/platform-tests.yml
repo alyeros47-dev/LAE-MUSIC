@@ -113,7 +113,7 @@ jobs:
           LAE_DNA_METADATA: ${{ needs.change-scope.outputs.metadata }}
         run: npm run test:dna
   monnify-disbursement-readiness:
-    if: github.event_name == 'workflow_dispatch' && inputs.existing_service_audit && github.repository == 'alyeros47-dev/LAE-MUSIC' && github.ref == 'refs/heads/codex/affiliate-launch-clarity'
+    if: github.event_name == 'workflow_dispatch' && inputs.existing_service_audit && github.repository == 'alyeros47-dev/LAE-MUSIC' && (github.ref == 'refs/heads/codex/affiliate-launch-clarity' || github.ref == 'refs/heads/codex/public-royalty-copy')
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
