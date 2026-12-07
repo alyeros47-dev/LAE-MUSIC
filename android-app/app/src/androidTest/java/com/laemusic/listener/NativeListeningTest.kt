@@ -38,6 +38,9 @@ class NativeListeningTest {
     private val context get()=instrumentation.targetContext
     private var scenario:ActivityScenario<MainActivity>?=null
     @Volatile private var delayLikes=false
+    private val loginFailures=AtomicInteger(0)
+    private val loginNetworkFailures=AtomicInteger(0)
+    private val loginPasswords=mutableListOf<String>()
     private val likes=AtomicInteger(2);private var liked=false;private var following=false;private val posts=mutableListOf<String>()
     private fun fixture(seconds:Int=120,onboarding:Boolean=false):AppGraph {
         val start=if(seconds==6)100 else 0
@@ -45,6 +48,12 @@ class NativeListeningTest {
         val client=OkHttpClient.Builder().addInterceptor {chain->
             val request=chain.request();val path=request.url.encodedPath
             if(request.method=="POST")synchronized(posts){posts.add(path)}
+            if(path=="/api/listener/login") {
+                val buffer=okio.Buffer();request.body!!.writeTo(buffer)
+                synchronized(loginPasswords){loginPasswords.add(JSONObject(buffer.readUtf8()).getString("password"))}
+                if(loginNetworkFailures.getAndUpdate {n->(n-1).coerceAtLeast(0)}>0)throw java.io.IOException("Synthetic disconnected network")
+                if(loginFailures.getAndUpdate {n->(n-1).coerceAtLeast(0)}>0)return@addInterceptor Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(401).message("Unauthorized").body("{\"error\":\"Email or password is incorrect.\"}".toResponseBody("application/json".toMediaType())).build()
+            }
             if(path=="/api/listener/song-like" && delayLikes)Thread.sleep(1500)
             if(path=="/api/music/artist-follow")return@addInterceptor Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(404).message("Not deployed").body("{}".toResponseBody("application/json".toMediaType())).build()
             if(path.endsWith("/audio"))return@addInterceptor Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(200).message("test audio").body(wav(seconds).toResponseBody("audio/wav".toMediaType())).build()
@@ -82,6 +91,28 @@ class NativeListeningTest {
         UiDevice.getInstance(instrumentation).takeScreenshot(File(context.getExternalFilesDir(null),name))
     }
     @After fun cleanup(){scenario?.close();instrumentation.runOnMainSync {context.graph.discovery.close()};context.stopService(android.content.Intent(context,MusicPlaybackService::class.java));instrumentation.waitForIdleSync()}
+    private fun verifyLoginRetry(networkFailure:Boolean) {
+        fixture();if(networkFailure)loginNetworkFailures.set(1) else loginFailures.set(1)
+        scenario=ActivityScenario.launch(MainActivity::class.java)
+        compose.waitUntil(30000){context.graph.discovery.songs.value.isNotEmpty()}
+        compose.onNodeWithTag("bottom-nav-Profile").performClick()
+        compose.onNodeWithText("Sign in").performClick()
+        compose.onNode(hasSetTextAction() and hasText("Email address")).performTextInput("retry@test.invalid")
+        compose.onNode(hasSetTextAction() and hasText("Password")).performTextInput("SyntheticRetryPassword123")
+        compose.onNodeWithTag("login-submit").performScrollTo().performClick()
+        compose.waitUntil(15000){compose.onAllNodesWithTag("login-error").fetchSemanticsNodes().isNotEmpty()}
+        compose.onNodeWithTag("login-error").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("login-submit").assertIsEnabled()
+        assertNull(context.graph.session.owner)
+        // Retry without entering the password again: failure must not erase it.
+        compose.onNodeWithTag("login-submit").performScrollTo().performClick()
+        compose.waitUntil(15000){context.graph.session.owner=="7"}
+        synchronized(loginPasswords){assertEquals(listOf("SyntheticRetryPassword123","SyntheticRetryPassword123"),loginPasswords)}
+        compose.waitUntil(15000){compose.onAllNodesWithTag("login-submit").fetchSemanticsNodes().isEmpty()}
+    }
+    @Test fun rejectedSignInShowsInlineErrorAndCanRetryWithoutRetypingPassword(){verifyLoginRetry(false)}
+    @Test fun disconnectedSignInShowsInlineErrorAndCanRetryWithoutRetypingPassword(){verifyLoginRetry(true)}
+
     @Test fun fiveDestinationsVerticalFeedAndRealSocialRequests() {
         fixture();scenario=ActivityScenario.launch(MainActivity::class.java)
         compose.waitUntil(30000){context.graph.discovery.songs.value.isNotEmpty()}

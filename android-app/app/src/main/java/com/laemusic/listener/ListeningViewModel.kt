@@ -20,7 +20,7 @@ data class ListeningState(
     val releases:List<Song> = emptyList(),val results:List<Song> = emptyList(),val featuredSongs:List<Song> = emptyList(),val collectionTitle:String="",
     val preferences:ListeningPreferences?=null,val editingPreferences:Boolean=false,val recommendations:List<Song> = emptyList(),val personalizedDiscovery:Boolean=true,val discoveryLoading:Boolean=false,
     val query:String="",val genre:String="",val loading:Boolean=true,val message:String?=null,val current:String?=null,val playing:Boolean=false,val buffering:Boolean=false,val position:Long=0,val duration:Long=0,
-    val user:JSONObject?=null,val premium:JSONObject?=null,val likes:List<Song> = emptyList(),val history:List<Song> = emptyList(),val playlists:List<JSONObject> = emptyList(),val downloads:List<SavedSong> = emptyList(),val engagements:Map<String,Engagement> = emptyMap(),val comments:List<JSONObject> = emptyList(),val sheet:String?=null,val selected:Song?=null,val artistSongs:List<Song> = emptyList(),val dataSaver:Boolean=false,val continuous:Boolean=true,val hasMore:Boolean=false,val playerReady:Boolean=false,val popular:List<Song> = emptyList(),val featuredArtists:List<JSONObject> = emptyList(),val busy:Boolean=false
+    val user:JSONObject?=null,val premium:JSONObject?=null,val likes:List<Song> = emptyList(),val history:List<Song> = emptyList(),val playlists:List<JSONObject> = emptyList(),val downloads:List<SavedSong> = emptyList(),val engagements:Map<String,Engagement> = emptyMap(),val comments:List<JSONObject> = emptyList(),val sheet:String?=null,val selected:Song?=null,val artistSongs:List<Song> = emptyList(),val dataSaver:Boolean=false,val continuous:Boolean=true,val hasMore:Boolean=false,val playerReady:Boolean=false,val popular:List<Song> = emptyList(),val featuredArtists:List<JSONObject> = emptyList(),val busy:Boolean=false,val loginBusy:Boolean=false,val loginError:String?=null
 )
 class ListeningViewModel(app:Application):AndroidViewModel(app) {
     val graph=app.graph
@@ -91,7 +91,7 @@ class ListeningViewModel(app:Application):AndroidViewModel(app) {
     fun engagement(song:Song){val owner=graph.session.owner;action {val value=graph.api.engagement(song);if(graph.session.owner!=owner)return@action;if(owner!=null)graph.discovery.liked(song.id,value.liked);update {it.copy(engagements=it.engagements+(song.id to value))}}}
     fun like(song:Song){if(!signedIn())return;val owner=graph.session.owner;action {val liked=state.value.engagements[song.id]?.liked==true;graph.api.json("/api/listener/song-like",JSONObject().put("trackId",song.id).put("liked",!liked));if(graph.session.owner!=owner)return@action;graph.discovery.liked(song.id,!liked);engagement(song)}}
     fun follow(song:Song){if(!signedIn())return;action {val followed=state.value.engagements[song.id]?.following==true;graph.api.json("/api/listener/favorites",JSONObject().put("artistId",song.artistId).put("action",if(followed)"remove" else "add"));val value=graph.api.engagement(song);val ids=state.value.tracks.filter {it.artistId==song.artistId}.map {it.id}.toSet();update {it.copy(engagements=it.engagements.mapValues {entry->if(entry.key in ids)entry.value.copy(following=value.following) else entry.value}+(song.id to value))}}}
-    fun show(sheet:String,song:Song?=null){update {it.copy(sheet=sheet,selected=song,comments=emptyList())};if(sheet=="comments" && song!=null)action {val x=graph.api.json("/api/listener/comments?trackId=${song.id}");update {it.copy(comments=x.getJSONArray("comments").objects())}};if(sheet=="artist" && song!=null)action {val x=graph.api.json("/api/music/artist?id=${song.artistId}");update {it.copy(artistSongs=x.songs())}};if(sheet=="premium")premium()}
+    fun show(sheet:String,song:Song?=null){update {it.copy(sheet=sheet,selected=song,comments=emptyList(),loginError=null)};if(sheet=="comments" && song!=null)action {val x=graph.api.json("/api/listener/comments?trackId=${song.id}");update {it.copy(comments=x.getJSONArray("comments").objects())}};if(sheet=="artist" && song!=null)action {val x=graph.api.json("/api/music/artist?id=${song.artistId}");update {it.copy(artistSongs=x.songs())}};if(sheet=="premium")premium()}
     fun collection(title:String,songs:List<Song>){update {it.copy(sheet="collection",collectionTitle=title,artistSongs=songs)}}
     fun dismiss(){update {it.copy(sheet=null)}}
     fun comment(song:Song,text:String){if(!signedIn())return;val owner=graph.session.owner;action {val x=graph.api.json("/api/listener/comments",JSONObject().put("trackId",song.id).put("comment",text));if(graph.session.owner!=owner)return@action;if(!x.optBoolean("held"))graph.discovery.commented(song.id);message(x.optString("message"));show("comments",song);engagement(song)}}
@@ -102,7 +102,20 @@ class ListeningViewModel(app:Application):AndroidViewModel(app) {
     fun dataSaver(value:Boolean){graph.secure.put("data-saver",value.toString());update {it.copy(dataSaver=value)}}
     fun continuous(value:Boolean){graph.secure.put("continuous",value.toString());controller?.repeatMode=if(value)Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF;update {it.copy(continuous=value)}}
     fun reportSong(song:Song,reason:String){action {graph.api.json("/api/music/tracks/${song.id}/report",JSONObject().put("reason",reason).put("details","Reported from the Android listening app"));message("Song sent for review.");dismiss()}}
-    fun login(email:String,password:String,connectArtist:Boolean=false){action {graph.api.login(email,password,connectArtist);graph.discovery.switchAccount();update {it.copy(user=graph.session.user)};dismiss();refresh()}}
+    fun login(email:String,password:String,connectArtist:Boolean=false){
+        if(state.value.loginBusy)return
+        update {it.copy(loginBusy=true,loginError=null)}
+        viewModelScope.launch {
+            try {
+                graph.api.login(email,password,connectArtist)
+                graph.discovery.switchAccount()
+                update {it.copy(user=graph.session.user)}
+                dismiss();refresh()
+            } catch(e:CancellationException){throw e}
+            catch(e:Exception){update {it.copy(loginError=error(e))}}
+            finally {update {it.copy(loginBusy=false)}}
+        }
+    }
     fun logout(){controller?.stop();graph.session.owner?.let {WorkManager.getInstance(getApplication()).cancelAllWorkByTag("account:$it")};action {runCatching {graph.api.json("/api/listener/logout",JSONObject())};graph.session.clear();graph.discovery.switchAccount();update {it.copy(user=null,premium=null,downloads=emptyList(),likes=emptyList(),history=emptyList(),playlists=emptyList())}}}
     fun premium(){if(graph.session.owner!=null)action {val x=graph.api.json("/api/platform/premium/status");if(!x.optBoolean("active"))graph.session.owner?.let {graph.offline.deny(it)};update {it.copy(premium=x)}}}
     fun library(){val owner=graph.session.owner;if(owner!=null)action {val x=graph.api.json("/api/platform/library");if(graph.session.owner!=owner)return@action;graph.discovery.verifiedLikes(x.songs("likes").map {it.id});update {it.copy(likes=x.songs("likes"),history=x.songs("history"),playlists=x.getJSONArray("playlists").objects())}}}
