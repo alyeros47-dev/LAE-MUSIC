@@ -33,3 +33,18 @@ Package `com.laemusic.listener`, version code `3`, version name `0.3.0-preview`,
 The existing CI-tested release bundle was signed with a dedicated upload key; all original application entries remain byte-identical. Fresh strict signature, bundletool/APK-generation and 16 KB alignment checks passed. Existing 28 unit tests and seven device tests each on Android 15/16 are reused for unchanged application code.
 
 **Ready for draft AAB upload, not a declaration that the closed test has been published or is policy-approved.** Google-managed app signing, required app-content/compliance work and review, and 12 eligible testers' continuous opt-in are still required. Google Play purchases remain disabled. An owner-controlled upload-key backup also remains outstanding; private key/passwords are excluded from this branch. See the guide. The original APK downloads and live website are unchanged.
+
+
+## Latest recovered signed bundle — version 4
+
+[Download LAE-MUSIC-Closed-Testing-v4.aab](https://raw.githubusercontent.com/alyeros47-dev/LAE-MUSIC/android-preview-downloads/LAE-MUSIC-Closed-Testing-v4.aab)
+
+This is the existing signed Android closed-testing bundle, recovered and reverified without rebuilding the app. Package: `com.laemusic.listener`; version code: **4**; version name: `0.3.1-preview`; target API: **36**; minimum API: **26**; size: **9,048,035 bytes**.
+
+The original upload certificate is preserved. Strict signature verification, bundletool validation, native 16 KB ELF alignment and 16 KB bundle page configuration passed. All application entries match the successful source CI build; only build metadata differs. Source commit `0d7483de99f43d62cba24458443fead62b3cb0ac` has the same Android tree as the latest Android branch. Successful unit/lint and Android 15/16 device checks: https://github.com/alyeros47-dev/LAE-MUSIC/actions/runs/47132680130.
+
+SHA-256: `44cd6126da10bf3e861ca372d416ae63c8c721c3ee95f5da06e292aa22752665`. [Validation receipt](LAE-MUSIC-Closed-Testing-v4-validation.json).
+
+Use the `.aab` file in Google Play Console → Closed testing → Create new release. An AAB is uploaded to Play Console, not installed or opened as a phone app. Version code 4 follows the previous code 3; Google Play must not already have used code 4. Play Console's existing upload certificate must match the preserved LAE-MUSIC certificate. Console state and policy-review acceptance cannot be verified from this repository.
+
+The previous version 3 and preview downloads are preserved. No website, backend, music, billing or payment code was changed or deployed by this recovery.

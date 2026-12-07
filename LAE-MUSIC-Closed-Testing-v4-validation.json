@@ -1,0 +1,28 @@
+{
+  "filename": "LAE-MUSIC-Closed-Testing-v4.aab",
+  "package": "com.laemusic.listener",
+  "version_code": 4,
+  "version_name": "0.3.1-preview",
+  "minimum_sdk": 26,
+  "target_sdk": 36,
+  "bytes": 9048035,
+  "sha256": "44cd6126da10bf3e861ca372d416ae63c8c721c3ee95f5da06e292aa22752665",
+  "strict_signature_verified": true,
+  "existing_upload_identity_preserved": true,
+  "upload_certificate_sha256": "57:BF:80:CE:98:DE:ED:A0:F8:76:42:6C:30:B5:51:86:00:36:59:CF:C6:B5:CB:5D:FA:33:95:9F:8C:F1:59:A2",
+  "bundletool_validation": "PASS",
+  "native_64bit_elf_16kb_alignment": "PASS",
+  "source_commit": "0d7483de99f43d62cba24458443fead62b3cb0ac",
+  "ci_run": 47132680130,
+  "android_tree_identical_to_latest_android_branch": true,
+  "application_entries_identical_to_ci": true,
+  "build_metadata_entries_different_from_ci": [
+    "BUNDLE-METADATA/com.android.tools.build.profiles/baseline.prof",
+    "BUNDLE-METADATA/com.android.tools.build.profiles/baseline.profm",
+    "BUNDLE-METADATA/com.android.tools/r8.json"
+  ],
+  "recovered_existing_signed_bundle": true,
+  "application_rebuilt": false,
+  "play_console_uploaded_version_codes": "Not accessible in this session; code 4 must not already have been used",
+  "website_or_backend_changed": false
+}
