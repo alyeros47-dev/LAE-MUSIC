@@ -48,3 +48,18 @@ SHA-256: `44cd6126da10bf3e861ca372d416ae63c8c721c3ee95f5da06e292aa22752665`. [Va
 Use the `.aab` file in Google Play Console → Closed testing → Create new release. An AAB is uploaded to Play Console, not installed or opened as a phone app. Version code 4 follows the previous code 3; Google Play must not already have used code 4. Play Console's existing upload certificate must match the preserved LAE-MUSIC certificate. Console state and policy-review acceptance cannot be verified from this repository.
 
 The previous version 3 and preview downloads are preserved. No website, backend, music, billing or payment code was changed or deployed by this recovery.
+
+
+## Latest closed-testing update — version 5
+
+[Download LAE-MUSIC-Closed-Testing-v5.aab](https://raw.githubusercontent.com/alyeros47-dev/LAE-MUSIC/android-preview-downloads/LAE-MUSIC-Closed-Testing-v5.aab)
+
+Package **com.laemusic.listener** · version code **5** · version name **0.3.2-preview** · target API **36**. This update corrects silent sign-in failures: errors appear inside the sign-in panel, the password remains available for retry, and unrelated background loading cannot disable Sign in. Passwords are not persisted or logged by this change. JSON requests have a bounded timeout; existing offline download timeouts and the playback engine are preserved.
+
+Signed with the existing LAE-MUSIC upload key. Strict signature and bundletool checks, 16 KB native alignment and 16 KB bundle page configuration passed. All original CI bundle entries remain byte-identical after signing. Unit tests: **28 passed**; lint: **0 errors**; Android 15/API 35 and Android 16/API 36: **9 checks passed each**, including rejected/network-failed login retry, locked-screen playback and protected-download/reboot checks. [Successful CI](https://github.com/alyeros47-dev/LAE-MUSIC/actions/runs/47919990704) · [Validation receipt](LAE-MUSIC-Closed-Testing-v5-validation.json) · [Android fix PR](https://github.com/alyeros47-dev/LAE-MUSIC/pull/71).
+
+`FOREGROUND_SERVICE_DATA_SYNC` is retained because the existing WorkManager protected-download worker actively requires it. [Data-sync declaration wording and separate video checklist](GOOGLE-PLAY-DATA-SYNC-DECLARATION.md). Keep the existing media-playback demonstration; also demonstrate a user-triggered download for Data sync / Network transfer: Upload or download.
+
+This is an AAB for Play Console, not a directly installable APK. Upload it to Closed testing → Create new release; it does not update an older separately installed inspection APK by opening the file. Google Play's upload-certificate and unused-version-code checks still apply. Repository/build checks do not establish Google policy approval or verify a particular production account's credentials.
+
+No production account was upgraded, no payment was charged, and no website/backend code was changed or deployed in this Android update. Temporary owner Premium testing access requires the owner account to be identified and verified separately. Earlier version 3/4 bundles and inspection downloads remain available.

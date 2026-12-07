@@ -1,0 +1,28 @@
+{
+  "filename": "LAE-MUSIC-Closed-Testing-v5.aab",
+  "package": "com.laemusic.listener",
+  "version_code": 5,
+  "version_name": "0.3.2-preview",
+  "target_sdk": 36,
+  "sha256": "a7d36f65660502ee6e42cf28b0099400fdc0b42a0a91acbb8a343bd4fd7508db",
+  "bytes": 9059014,
+  "upload_certificate_sha256": "57:BF:80:CE:98:DE:ED:A0:F8:76:42:6C:30:B5:51:86:00:36:59:CF:C6:B5:CB:5D:FA:33:95:9F:8C:F1:59:A2",
+  "existing_upload_identity_preserved": true,
+  "signature_verified": true,
+  "bundletool_validated": true,
+  "all_ci_entries_byte_identical_after_signing": true,
+  "source_commit": "582c35fa4dfbfe1c8c49736a45ff39c8f9a4b0f0",
+  "ci_run": 47919990704,
+  "foreground_data_sync": "Required by protected offline download worker; retained",
+  "unit_tests": 28,
+  "device_tests": {
+    "android_api_35": "PASS",
+    "android_api_36": "PASS",
+    "checks_per_device": 9,
+    "includes": "Invalid credentials, disconnected login retry, navigation/social, locked-screen playback, preferences, encrypted download pause/retry, reboot persistence and public UI"
+  },
+  "production_account_access_changed": false,
+  "lint_errors": 0,
+  "native_64bit_elf_16kb_alignment": "PASS",
+  "merged_android_commit": "9c2843e9ec0b660d06a6886519a5a9ac36fdb210"
+}
