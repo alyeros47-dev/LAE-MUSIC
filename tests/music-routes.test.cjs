@@ -58,3 +58,21 @@ test('next-song audio buffering serves only published originals to all listeners
   const response=await call('/api/music/tracks/12/audio?url=https://untrusted.invalid/ignored');assert.equal(response.status,status==='published'?200:404);assert.equal(reads,1);assert.equal(fetches,status==='published'?1:0);if(status==='published')assert.deepEqual(response.body,audio);
  }
 });
+test('published M4A recordings use the native audio route without changing bytes, play counts or account state',async()=>{
+ const audio=Buffer.from('original-m4a-container-bytes'),ranges=[undefined,'bytes=0-7'];
+ for(const range of ranges){
+  let reads=0,fetches=0;
+  const call=load({member:null,pool:{query:async(sql,args)=>{
+   assert.match(sql,/^SELECT \* FROM music_tracks/);assert.equal(args[0],33);reads++;
+   return {rowCount:1,rows:[{id:33,status:'published',audio_key:'music/49/existing.m4a',audio_mime:'audio/x-m4a',audio_bytes:audio.length}]};
+  }},fetcher:async(_url,init)=>{
+   fetches++;assert.equal(init.headers.Range,range);
+   const data=range?audio.subarray(0,8):audio;
+   return new Response(data,{status:range?206:200,headers:{'Content-Type':'audio/x-m4a','Content-Length':String(data.length),...(range?{'Content-Range':`bytes 0-7/${audio.length}`}:{})}});
+  }});
+  const response=await call('/api/music/tracks/33/audio',{headers:range?{range}:{}});
+  assert.equal(response.status,range?206:200);assert.equal(response.headers['Content-Type'],'audio/mp4');
+  assert.deepEqual(response.body,range?audio.subarray(0,8):audio);
+  assert.equal(reads,1);assert.equal(fetches,1);
+ }
+});
