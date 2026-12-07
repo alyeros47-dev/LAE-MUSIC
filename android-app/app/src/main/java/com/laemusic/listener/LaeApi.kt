@@ -19,9 +19,12 @@ class LaeApi(val session: SessionStore, transport:OkHttpClient?=null) {
         val request = Request.Builder().url(BuildConfig.API_ORIGIN + path).header("Accept", "application/json").header("Origin", BuildConfig.API_ORIGIN).header("User-Agent", "LAE-MUSIC-Android/${BuildConfig.VERSION_NAME}")
         if (data != null) request.post(data.toString().toRequestBody("application/json".toMediaType()))
         if (key != null) request.header("Idempotency-Key", key)
-        client.newCall(request.build()).execute().use { r ->
+        // Bound JSON requests even if a server keeps a connection alive. Media
+        // downloads use the original client and retain their existing limits.
+        val call=client.newCall(request.build()).apply {timeout().timeout(45,TimeUnit.SECONDS)}
+        call.execute().use { r ->
             val text = r.body?.string().orEmpty(); val value = runCatching { JSONObject(text) }.getOrNull()
-            if (!r.isSuccessful) throw ApiException(r.code, value?.optString("error")?.take(240) ?: "Unable to connect. Please try again.")
+            if (!r.isSuccessful) throw ApiException(r.code, value?.optString("error")?.takeIf {it.isNotBlank()}?.take(240) ?: "Unable to connect. Please try again.")
             value ?: throw ApiException(502, "The server returned an unreadable response.")
         }
     }

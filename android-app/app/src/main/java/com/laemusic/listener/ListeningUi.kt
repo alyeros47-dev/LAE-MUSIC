@@ -202,7 +202,8 @@ internal val Panel=Color(0xFF191923)
     OutlinedTextField(email,{email=it},label={Text("Email address")},singleLine=true,keyboardOptions=androidx.compose.foundation.text.KeyboardOptions(keyboardType=androidx.compose.ui.text.input.KeyboardType.Email),modifier=Modifier.fillMaxWidth())
     OutlinedTextField(password,{password=it},label={Text("Password")},singleLine=true,keyboardOptions=androidx.compose.foundation.text.KeyboardOptions(keyboardType=androidx.compose.ui.text.input.KeyboardType.Password),visualTransformation=if(show)VisualTransformation.None else PasswordVisualTransformation(),trailingIcon={IconButton(onClick={show=!show}){Icon(if(show)Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,if(show)"Hide password" else "Show password")}},modifier=Modifier.fillMaxWidth())
     Row(verticalAlignment=Alignment.CenterVertically){Checkbox(connectArtist,{connectArtist=it});Text("Connect listening to my existing artist account",fontSize=13.sp)}
-    Button(onClick={model.login(email,password,connectArtist);password=""},enabled=email.isNotBlank() && password.isNotEmpty() && !s.busy,modifier=Modifier.fillMaxWidth()){if(s.busy)CircularProgressIndicator(Modifier.size(20.dp),strokeWidth=2.dp) else Text("Sign in")}
+    s.loginError?.let {Text(it,color=MaterialTheme.colorScheme.error,modifier=Modifier.testTag("login-error"))}
+    Button(onClick={model.login(email,password,connectArtist)},enabled=email.isNotBlank() && password.isNotEmpty() && !s.loginBusy,modifier=Modifier.fillMaxWidth().testTag("login-submit")){if(s.loginBusy)CircularProgressIndicator(Modifier.size(20.dp),strokeWidth=2.dp) else Text("Sign in")}
     TextButton(onClick={context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("${BuildConfig.API_ORIGIN}/recover")))}){Text("Forgot password?")}
 }}
 @Composable private fun PremiumSheet(s:ListeningState){Column(Modifier.padding(bottom=28.dp),verticalArrangement=Arrangement.spacedBy(15.dp)){
