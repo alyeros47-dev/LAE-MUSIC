@@ -13,6 +13,7 @@ capture_failure() {
 trap capture_failure EXIT
 adb install -r apk/app-debug.apk
 adb install -r testapk/app-debug-androidTest.apk
+adb shell pm grant com.laemusic.listener.preview.preferences android.permission.POST_NOTIFICATIONS
 run_case() {
   local test_case="$1" output="$2"
   adb shell am instrument -w -r -e class "$test_case" com.laemusic.listener.preview.preferences.test/androidx.test.runner.AndroidJUnitRunner > "evidence/$output.txt"
@@ -29,7 +30,12 @@ run_case com.laemusic.listener.NativeListeningTest native-listening || failed=1
 for screen in discover home explore preferences; do
   adb pull "/sdcard/Android/data/com.laemusic.listener.preview.preferences/files/$screen.png" "evidence/$screen-fixture.png" || true
 done
+# Reproduce the storage-low scheduler hold while physical disk space is ample.
+# User-requested downloads must use explicit space checks, not this global flag.
+adb shell cmd devicestoragemonitor force-low -f
+adb shell dumpsys devicestoragemonitor > evidence/forced-storage-low.txt
 if run_case 'com.laemusic.listener.OfflinePersistenceTest#prepare' offline-before-reboot; then
+adb shell cmd devicestoragemonitor reset -f
 adb shell am force-stop com.laemusic.listener.preview.preferences
 adb reboot
 adb wait-for-device
@@ -41,6 +47,7 @@ done
 adb shell input keyevent 82
 run_case 'com.laemusic.listener.OfflinePersistenceTest#verifyAfterReboot' offline-after-reboot || failed=1
 else
+  adb shell cmd devicestoragemonitor reset -f
   failed=1
 fi
 # Capture actual views at a store-compatible phone ratio, without cropping or fabricating UI.

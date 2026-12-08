@@ -22,9 +22,9 @@ class OfflineDatabase(context: Context) : SQLiteOpenHelper(context, "listening.d
         fun field(s:String) = c.getString(c.getColumnIndexOrThrow(s))
         add(SavedSong(Song.from(JSONObject(field("metadata"))),field("status"),field("progress").toInt(),field("error"),field("licence")?.let(::JSONObject),field("file"),field("work")))
     } } }
-    @Synchronized fun progress(owner:String,track:String,work:String,status:String,progress:Int,error:String?=null,licence:JSONObject?=null,file:String="") {
+    @Synchronized fun progress(owner:String,track:String,work:String,status:String,progress:Int,error:String?=null,licence:JSONObject?=null,file:String="",onlyActive:Boolean=false) {
         val values=ContentValues().apply {put("status",status);put("progress",progress);put("error",error);if(licence!=null){put("licence",licence.toString());put("file",file)}}
-        writableDatabase.update("downloads",values,"owner=? AND track=? AND work=?",arrayOf(owner,track,work))
+        writableDatabase.update("downloads",values,"owner=? AND track=? AND work=?"+(if(onlyActive)" AND status IN ('queued','starting','downloading')" else ""),arrayOf(owner,track,work))
     }
     @Synchronized fun renew(owner:String,track:String,licence:JSONObject) {
         val value=ContentValues().apply {put("licence",licence.toString())}

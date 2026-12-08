@@ -172,14 +172,15 @@ internal val Panel=Color(0xFF191923)
     if(s.downloads.isEmpty())item{Text("Use a song’s menu to save it for offline listening.",Modifier.padding(vertical=24.dp))}
     items(s.downloads,key={it.song.id}){row->Column(Modifier.fillMaxWidth().background(Color(0xFF17131F),RoundedCornerShape(16.dp)).padding(12.dp)){
         SongRow(row.song){model.open(row.song,s.downloads.filter {it.status=="ready"}.map {it.song},true)}
-        Text(when(row.status){"ready"->"Saved on this device";"downloading"->"Saving · ${row.progress}%";"queued"->"Waiting to save";"paused"->"Paused";else->row.error ?: "Download failed"},fontSize=12.sp,color=Color.LightGray)
+        Text(when(row.status){"ready"->"Saved on this device · 100%";"starting"->"Preparing secure download · 0%";"downloading"->"Saving · ${row.progress}%";"queued"->row.error ?: "Waiting for Android to start";"paused"->"Paused";"cancelled"->"Cancelled · tap Retry to save again";else->row.error ?: "Download failed"},fontSize=12.sp,color=Color.LightGray)
         if(row.status=="downloading")LinearProgressIndicator(progress={row.progress/100f},modifier=Modifier.fillMaxWidth())
-        Row {if(row.status in listOf("queued","downloading"))TextButton(onClick={model.pauseDownload(row.song)}){Text("Pause")} else if(row.status!="ready")TextButton(onClick={model.save(row.song)}){Text("Retry")};Spacer(Modifier.weight(1f));TextButton(onClick={model.deleteDownload(row.song)}){Text("Delete")}}
+        Row {if(row.status in listOf("queued","starting","downloading")){TextButton(onClick={model.pauseDownload(row.song)}){Text("Pause")};TextButton(onClick={model.cancelDownload(row.song)}){Text("Cancel")}};if(row.status !in listOf("ready","starting","downloading"))TextButton(onClick={model.retryDownload(row.song)}){Text("Retry")};Spacer(Modifier.weight(1f));TextButton(onClick={model.deleteDownload(row.song)}){Text("Remove")}}
     }}
     item{TextButton(onClick={model.refreshDownloads()}){Text("Refresh offline access")}}
 }}
 @Composable private fun Profile(s:ListeningState,model:ListeningViewModel){val context=LocalContext.current;Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),verticalArrangement=Arrangement.spacedBy(20.dp)){
     Text("Profile",style=MaterialTheme.typography.headlineMedium,fontWeight=FontWeight.Bold)
+    Text("Version ${BuildConfig.VERSION_NAME} · build ${BuildConfig.VERSION_CODE}",fontSize=12.sp,color=Color.LightGray)
     TextButton(onClick=model::editPreferences,modifier=Modifier.testTag("edit-music-preferences")){Text("Music preferences")}
     TextButton(onClick=model::showPersonalizedDiscovery){Text("Discover for you")}
     TextButton(onClick=model::resetRecommendations){Text("Reset recommendations")}

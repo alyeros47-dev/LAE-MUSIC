@@ -2,6 +2,12 @@ package com.laemusic.listener
 
 import android.content.Context
 import android.os.SystemClock
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import android.provider.Settings
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -24,6 +30,8 @@ class OfflineRepository(private val context:Context, val api:LaeApi, private val
     val db=OfflineDatabase(context)
     private val ks=KeyStore.getInstance("AndroidKeyStore").apply {load(null)}
     private val root=File(context.noBackupFilesDir,"protected_music").apply {mkdirs()}
+    private val scheduling=ConcurrentHashMap.newKeySet<String>()
+    private val enqueueLock=Mutex()
     private fun alias(owner:String)="lae.offline.$owner"
     @Synchronized fun device(owner:String):String = secure.get("device:$owner") ?: UUID.randomUUID().toString().also { secure.put("device:$owner",it) }
     @Synchronized private fun signing(owner:String):java.security.PrivateKey {
@@ -78,15 +86,52 @@ class OfflineRepository(private val context:Context, val api:LaeApi, private val
     }
     fun file(owner:String,track:String,part:Boolean=false)=File(root,"$owner-$track.lae"+(if(part)".part" else ""))
     fun binding(owner:String,song:Song,p:JSONObject)="$owner:${song.id}:${p.getString("asset_hash")}"
-    suspend fun enqueue(song:Song) = withContext(Dispatchers.IO) {
+    /** Reconcile persisted rows with the real scheduler, including pre-start failures.
+     * Never manufacture completion or change an old/replaced worker's new row. */
+    fun downloads(owner:String):List<SavedSong> {
+        val manager=WorkManager.getInstance(context)
+        val candidates=db.rows(owner).filter {it.status in listOf("queued","starting","downloading") && it.work!=null && !scheduling.contains(it.work)}
+        val jobs=manager.getWorkInfosByTag("account:$owner").get(5,TimeUnit.SECONDS).associateBy {it.id.toString()}
+        for(row in candidates) {
+            val work=row.work ?: continue
+            if(scheduling.contains(work))continue
+            val job=jobs[work]
+            when(job?.state) {
+                WorkInfo.State.FAILED -> db.progress(owner,row.song.id,work,"failed",0,job.outputData.getString("error") ?: "Android could not start or finish this download. Please retry.",onlyActive=true)
+                WorkInfo.State.CANCELLED -> db.progress(owner,row.song.id,work,"cancelled",0,"Download cancelled. Tap Retry to save it again.",onlyActive=true)
+                WorkInfo.State.SUCCEEDED -> db.progress(owner,row.song.id,work,"failed",0,"The completed download record is missing. Please retry.",onlyActive=true)
+                null -> db.progress(owner,row.song.id,work,"failed",0,"The scheduled download was interrupted. Please retry.",onlyActive=true)
+                else -> Unit
+            }
+        }
+        val network=context.getSystemService(ConnectivityManager::class.java)
+        val online=network.getNetworkCapabilities(network.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)==true
+        return db.rows(owner).map {row->if(row.status=="queued")row.copy(error=if(!online)"Waiting for an internet connection" else "Waiting for Android to start · you can cancel or retry") else row}
+    }
+    fun requireSpace(bytes:Long) {
+        require(bytes in 1..20971520) {"This song exceeds the offline download limit"}
+        require(root.usableSpace>=bytes+1048576) {"Not enough device storage. Free some space and retry."}
+    }
+    suspend fun enqueue(song:Song) = withContext(Dispatchers.IO) { enqueueLock.withLock {
         val owner=api.session.owner ?: error("Sign in to save songs")
         val premium=api.json("/api/platform/premium/status");if(!premium.optBoolean("active"))deny(owner);require(premium.optBoolean("active")) {"Premium listening is required to save songs"}
-        val rows=db.rows(owner);require(rows.none {it.song.id==song.id && it.status in listOf("ready","queued","downloading")}) {"This song is already saved or being downloaded"};require(rows.count { it.song.id!=song.id }<100) {"Your offline library is full"}
+        val rows=downloads(owner);require(rows.none {it.song.id==song.id && it.status in listOf("ready","queued","starting","downloading")}) {"This song is already saved or being downloaded"};require(rows.count { it.song.id!=song.id }<100) {"Your offline library is full"}
         require(rows.sumOf { if(it.file.isNotEmpty())File(it.file).length() else 0L }<262144000) {"Free some offline storage before saving more music"}
-        val request=OneTimeWorkRequestBuilder<OfflineDownloadWorker>().setInputData(workDataOf("owner" to owner,"song" to song.json().toString())).setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).setRequiresStorageNotLow(true).build()).addTag("account:$owner").build()
-        db.save(owner,song,"queued",work=request.id.toString())
-        WorkManager.getInstance(context).enqueueUniqueWork("download:$owner:${song.id}",ExistingWorkPolicy.REPLACE,request)
-    }
+        // This is a user-requested transfer. A generic storage-low scheduler
+        // constraint could hold it forever without ever entering the worker.
+        // Check real space explicitly, then request prompt WorkManager execution.
+        requireSpace(20971520)
+        val request=OneTimeWorkRequestBuilder<OfflineDownloadWorker>().setInputData(workDataOf("owner" to owner,"song" to song.json().toString())).setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST).addTag("account:$owner").build()
+        val work=request.id.toString();scheduling.add(work)
+        try {
+            db.save(owner,song,"queued",work=work)
+            WorkManager.getInstance(context).enqueueUniqueWork("download:$owner:${song.id}",ExistingWorkPolicy.REPLACE,request).result.get(15,TimeUnit.SECONDS)
+        } catch(e:Exception) {
+            WorkManager.getInstance(context).cancelWorkById(request.id)
+            db.progress(owner,song.id,work,"failed",0,"Android could not schedule the download. Please retry.",onlyActive=true)
+            throw IllegalStateException("Android could not schedule the download. Please retry.",e)
+        } finally {scheduling.remove(work)}
+    } }
     suspend fun refresh() = withContext(Dispatchers.IO) {
         val owner=api.session.owner ?: return@withContext
         val ready=db.rows(owner).filter { it.status=="ready" }
@@ -101,6 +146,14 @@ class OfflineRepository(private val context:Context, val api:LaeApi, private val
         require(part.renameTo(file(owner,song.id))) {"Could not save to device storage"}
         db.progress(owner,song.id,work,"ready",100,licence=licence,file=file(owner,song.id).absolutePath)
     }
-    @Synchronized fun pause(owner:String,song:Song) {WorkManager.getInstance(context).cancelUniqueWork("download:$owner:${song.id}");db.save(owner,song,"paused")}
+    @Synchronized private fun stop(owner:String,song:Song,status:String) {
+        val row=db.rows(owner).firstOrNull {it.song.id==song.id} ?: return
+        if(row.status=="ready")return
+        // Detach the work token first, so a late callback cannot revive a row.
+        db.save(owner,song,status)
+        WorkManager.getInstance(context).cancelUniqueWork("download:$owner:${song.id}")
+    }
+    fun pause(owner:String,song:Song)=stop(owner,song,"paused")
+    fun cancel(owner:String,song:Song)=stop(owner,song,"cancelled")
     @Synchronized fun delete(owner:String,song:Song) {WorkManager.getInstance(context).cancelUniqueWork("download:$owner:${song.id}");file(owner,song.id).delete();file(owner,song.id,true).delete();db.remove(owner,song.id)}
 }
