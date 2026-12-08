@@ -44,7 +44,9 @@ android {
             manifestPlaceholders["appLabel"] = "LAE-MUSIC Offline Test"
             if (!hasUploadKey) signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
-            proguardFile("proguard-offline-inspection.pro")
+            isDebuggable = false
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
     }
     if (providers.gradleProperty("offlineInspectionTests").orNull == "true") testBuildType = "offlineInspection"

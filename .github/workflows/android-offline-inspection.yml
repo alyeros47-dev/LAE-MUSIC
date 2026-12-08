@@ -22,7 +22,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
-      - name: Compile and verify the isolated minified app
+      - name: Compile and verify the isolated inspection app
         working-directory: android-app
         run: gradle --no-daemon -PofflineInspectionTests=true :app:testOfflineInspectionUnitTest :app:lintOfflineInspection :app:assembleOfflineInspection :app:assembleOfflineInspectionAndroidTest
       - uses: actions/upload-artifact@v4
@@ -39,7 +39,6 @@ jobs:
           name: isolated-offline-inspection-build-results
           path: |
             android-app/app/build/reports/
-            android-app/app/build/outputs/mapping/offlineInspection/
   device-inspection:
     needs: build-inspection
     runs-on: ubuntu-latest

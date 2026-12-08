@@ -16,8 +16,8 @@ Add an explicitly separate `offlineInspection` build:
 - Same v6 offline pipeline, Premium/device ownership and licence checks, encrypted
   storage and daily expiry behavior. No billing enablement, account upgrade or
   entitlement bypass.
-- Non-debuggable, with application APIs kept stable for real instrumentation and
-  library shrinking retained. The normal release obfuscation rules are unchanged.
+- Non-debuggable and not minified, so the actual inspection build can run the
+  full instrumentation suite. Normal release shrinking and obfuscation are unchanged.
 
 The official release remains `com.laemusic.listener`, version 6, LAE-MUSIC label,
 original signing configuration and upload certificate. Existing signed AAB/APK
