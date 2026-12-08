@@ -17,6 +17,7 @@ android {
         targetSdk = 36
         versionCode = 6
         versionName = "0.3.3-preview"
+        manifestPlaceholders["appLabel"] = "LAE-MUSIC"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "API_ORIGIN", "\"https://lae-music.com\"")
         // No live product or purchase can be enabled by a client preference.
@@ -34,7 +35,19 @@ android {
     buildTypes {
         debug { applicationIdSuffix = ".preview.preferences"; versionNameSuffix = "-internal" }
         release { if (hasUploadKey) signingConfig = signingConfigs.getByName("ownerUpload"); isMinifyEnabled = true; proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro") }
+        // Separate owner inspection app: never replaces the Play package or its
+        // private files. No new signing key or Premium bypass is introduced.
+        create("offlineInspection") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".offlinetest6"
+            versionNameSuffix = "-offline-test"
+            manifestPlaceholders["appLabel"] = "LAE-MUSIC Offline Test"
+            if (!hasUploadKey) signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            proguardFile("proguard-offline-inspection.pro")
+        }
     }
+    if (providers.gradleProperty("offlineInspectionTests").orNull == "true") testBuildType = "offlineInspection"
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     testOptions { unitTests.isReturnDefaultValues = true }
