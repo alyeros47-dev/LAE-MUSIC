@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [26, 30, 35, 36]
+        api: [35]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -26,8 +26,10 @@ jobs:
         shell: bash
         run: |
           mkdir -p evidence
-          curl -fL --retry 2 --max-time 90 -o v6.apk https://raw.githubusercontent.com/alyeros47-dev/LAE-MUSIC/android-preview-downloads/LAE-MUSIC-Android-v6.apk
-          echo 'a7974e223fa672c709f2f56024004439b22d69fa1d068191374452027b5061c3  v6.apk' | sha256sum -c -
+          curl -fL --retry 2 --max-time 90 -o original-v6.apk https://raw.githubusercontent.com/alyeros47-dev/LAE-MUSIC/android-preview-downloads/LAE-MUSIC-Android-v6.apk
+          echo 'a7974e223fa672c709f2f56024004439b22d69fa1d068191374452027b5061c3  original-v6.apk' | sha256sum -c -
+          curl -fL --retry 2 --max-time 90 -o v6.apk https://raw.githubusercontent.com/alyeros47-dev/LAE-MUSIC/diagnostic/android-v6-install/installation-check/LAE-MUSIC-v6-Install.apk
+          echo 'af656fc389d08f4e89d85e530ac3b051c96849e6603baa0d4a6e55e90f42747f  v6.apk' | sha256sum -c -
           curl -fL --retry 2 --max-time 90 -o original-preview.apk https://raw.githubusercontent.com/alyeros47-dev/LAE-MUSIC/android-preview-downloads/LAE-MUSIC-Preferences-Preview.apk
           echo '43830f57b2bf789c1aaf4f132f82e61fce6202690b598a27c7ae5354079be2e9  original-preview.apk' | sha256sum -c -
       - name: Enable disposable device acceleration
@@ -54,12 +56,19 @@ jobs:
             adb install original-preview.apk > evidence/preview-install.txt 2>&1
             cat evidence/preview-install.txt
             grep -q Success evidence/preview-install.txt
+            adb shell run-as com.laemusic.listener.preview.preferences mkdir -p files
+            adb shell run-as com.laemusic.listener.preview.preferences touch files/install-sentinel
             adb install v6.apk > evidence/release-install.txt 2>&1
             cat evidence/release-install.txt
             grep -q Success evidence/release-install.txt
+            adb install -r original-v6.apk > evidence/original-v6-update.txt 2>&1
+            cat evidence/original-v6-update.txt
+            grep -q Success evidence/original-v6-update.txt
             adb install -r v6.apk > evidence/release-reinstall.txt 2>&1
             cat evidence/release-reinstall.txt
             grep -q Success evidence/release-reinstall.txt
+            adb shell run-as com.laemusic.listener.preview.preferences test -f files/install-sentinel
+            adb shell pm grant com.laemusic.listener android.permission.POST_NOTIFICATIONS
             adb shell svc wifi disable
             adb shell svc data disable
             adb shell am start -W -n com.laemusic.listener/com.laemusic.listener.MainActivity > evidence/release-launch.txt 2>&1

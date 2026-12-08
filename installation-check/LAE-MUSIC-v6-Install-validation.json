@@ -1,0 +1,17 @@
+{
+  "file": "LAE-MUSIC-v6-Install.apk",
+  "bytes": 5836773,
+  "sha256": "af656fc389d08f4e89d85e530ac3b051c96849e6603baa0d4a6e55e90f42747f",
+  "original_apk_sha256": "a7974e223fa672c709f2f56024004439b22d69fa1d068191374452027b5061c3",
+  "original_v6_program_and_manifest_byte_identical": true,
+  "original_signing_certificate_sha256": "57bf80ce98deeda0f876426c30b55186003659cfc6b5cb5dfa33959f8cf159a2",
+  "package": "com.laemusic.listener",
+  "version_code": 6,
+  "version_name": "0.3.3-preview",
+  "signing_v1": true,
+  "signing_v2": true,
+  "signing_v3": true,
+  "native_16kb_zip_alignment_verified": true,
+  "change": "Add v1/JAR signature metadata for installer compatibility; retain v2/v3, identity, manifest, resources, code and official AAB.",
+  "phone_rejection_cause_confirmed": false
+}
