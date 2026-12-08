@@ -1,0 +1,98 @@
+name: Isolated Android offline inspection
+on:
+  push:
+    paths: ['android-app/**', '.github/workflows/android-offline-inspection.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-inspection:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Compile and verify the isolated inspection app
+        working-directory: android-app
+        run: gradle --no-daemon -PofflineInspectionTests=true :app:testOfflineInspectionUnitTest :app:lintOfflineInspection :app:assembleOfflineInspection :app:assembleOfflineInspectionAndroidTest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: isolated-offline-inspection-app
+          path: android-app/app/build/outputs/apk/offlineInspection/app-offlineInspection.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: isolated-offline-inspection-tests
+          path: android-app/app/build/outputs/apk/androidTest/offlineInspection/app-offlineInspection-androidTest.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-offline-inspection-build-results
+          path: |
+            android-app/app/build/reports/
+  device-inspection:
+    needs: build-inspection
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@v4
+        with:
+          name: isolated-offline-inspection-app
+          path: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: isolated-offline-inspection-tests
+          path: testapk
+      - name: Get the existing apps for conflict/data preservation checks
+        run: |
+          curl -fL --retry 2 --max-time 90 -o original-preview.apk https://raw.githubusercontent.com/alyeros47-dev/LAE-MUSIC/android-preview-downloads/LAE-MUSIC-Preferences-Preview.apk
+          echo '43830f57b2bf789c1aaf4f132f82e61fce6202690b598a27c7ae5354079be2e9  original-preview.apk' | sha256sum -c -
+          curl -fL --retry 2 --max-time 90 -o official-v6.apk https://raw.githubusercontent.com/alyeros47-dev/LAE-MUSIC/android-preview-downloads/LAE-MUSIC-Android-v6.apk
+          echo 'a7974e223fa672c709f2f56024004439b22d69fa1d068191374452027b5061c3  official-v6.apk' | sha256sum -c -
+      - name: Enable disposable Android test device acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install Android 15 image
+        run: |
+          for attempt in 1 2 3; do
+            if sdkmanager --install 'system-images;android-35;google_apis;x86_64'; then exit 0; fi
+          done
+          exit 1
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          LAE_TEST_APP_ID: com.laemusic.listener.offlinetest6
+          LAE_TEST_APP_APK: apk/app-offlineInspection.apk
+          LAE_TEST_TEST_APK: testapk/app-offlineInspection-androidTest.apk
+          LAE_CHECK_COEXISTENCE: '1'
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash android-app/scripts/emulator-checks.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-offline-inspection-device-evidence
+          path: evidence/

@@ -7,7 +7,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <application android:name=".LaeApplication" android:allowBackup="false" android:label="LAE-MUSIC" android:icon="@drawable/lae_logo_square"
+    <application android:name=".LaeApplication" android:allowBackup="false" android:label="${appLabel}" android:icon="@drawable/lae_logo_square"
         android:usesCleartextTraffic="false" android:supportsRtl="true" android:theme="@style/AppTheme">
         <service android:name=".MusicPlaybackService" android:exported="true" android:foregroundServiceType="mediaPlayback">
             <intent-filter><action android:name="androidx.media3.session.MediaSessionService" /></intent-filter>
