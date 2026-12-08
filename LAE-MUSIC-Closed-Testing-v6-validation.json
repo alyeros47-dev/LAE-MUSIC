@@ -1,0 +1,49 @@
+{
+  "source_commit": "66c2d0d151f66ba795d162e6f85f1e84060004cc",
+  "ci_run": 48090718174,
+  "application_id": "com.laemusic.listener",
+  "version_code": 6,
+  "version_name": "0.3.3-preview",
+  "original_signing_certificate_sha256": "57bf80ce98deeda0f876426c30b55186003659cfc6b5cb5dfa33959f8cf159a2",
+  "source_unsigned_sha256": "7969172bdbba7467e54c41e71593e3cce38990eae0d80ba891d1e0c9956a9907",
+  "signed_bundle_sha256": "036dbe4cfb08aa2e321a42362bd94963664fd654ff910ae5846edaed87b450ff",
+  "signed_bundle_bytes": 9076104,
+  "all_original_entries_byte_identical": true,
+  "strict_signature_verified": true,
+  "bundletool_validated": true,
+  "universal_apk_generated": true,
+  "apk_filename": "LAE-MUSIC-Android-v6.apk",
+  "apk_bytes": 5811998,
+  "apk_sha256": "a7974e223fa672c709f2f56024004439b22d69fa1d068191374452027b5061c3",
+  "apk_signature_v2_verified": true,
+  "apk_signature_v3_verified": true,
+  "apk_signing_certificate_matches_existing": true,
+  "apk_16kb_zip_alignment_verified": true,
+  "native_16kb_elf_alignment_verified": true,
+  "release_worker_constructor_preserved": true,
+  "unit_tests_passed": 28,
+  "lint_errors": 0,
+  "device_results": {
+    "35": {
+      "tests": {
+        "native-listening": 6,
+        "offline-before-reboot": 1,
+        "offline-after-reboot": 1,
+        "public-design-screens": 1
+      },
+      "total_passed": 9,
+      "forced_storage_low": true
+    },
+    "36": {
+      "tests": {
+        "native-listening": 6,
+        "offline-before-reboot": 1,
+        "offline-after-reboot": 1,
+        "public-design-screens": 1
+      },
+      "total_passed": 9,
+      "forced_storage_low": true
+    }
+  },
+  "real_workmanager_download_and_offline_reboot_playback_passed": true
+}

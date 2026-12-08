@@ -1,6 +1,20 @@
-# LAE-MUSIC Android testing download
+# LAE-MUSIC Android testing downloads
 
-This branch contains the tested Android UI preview APK only. It does not change or deploy the live website or application source.
+This delivery branch contains verified Android builds and earlier testing artifacts. It does not deploy the live website.
+
+## Latest update — version 6: offline download recovery
+
+[Installable phone APK](https://raw.githubusercontent.com/alyeros47-dev/LAE-MUSIC/android-preview-downloads/LAE-MUSIC-Android-v6.apk) · [AAB for Play Console](https://raw.githubusercontent.com/alyeros47-dev/LAE-MUSIC/android-preview-downloads/LAE-MUSIC-Closed-Testing-v6.aab) · [Validation receipt](LAE-MUSIC-Closed-Testing-v6-validation.json) · [Testing guide](OFFLINE-DOWNLOAD-V6.md)
+
+Package **com.laemusic.listener** · version code **6** · version name **0.3.3-preview** · target API **36**. The APK and AAB use the original upload certificate. The APK is generated from this same tested AAB.
+
+Fixes deferred/stale offline queues, reports real transfer percentages in Downloads and notifications, and offers Pause, Cancel, Retry and Remove. Premium/device checks, daily signed licences and private Keystore-encrypted files are preserved. After installing v6, sign in normally and tap Retry on an old queued entry, or choose Save offline from a song’s menu. Profile shows build 6 so the installed build can be checked.
+
+Validation: 28 unit tests passed, lint zero errors, and nine device checks each on Android 15 and 16. The real WorkManager transfer was tested with Android’s storage-low flag forced on despite ample actual disk space, followed by encrypted offline playback after force-stop/reboot with network rejected. Signature, bundletool and 16 KB alignment checks passed. [Verified CI](https://github.com/alyeros47-dev/LAE-MUSIC/actions/runs/48090718174) · [Source PR #73](https://github.com/alyeros47-dev/LAE-MUSIC/pull/73).
+
+The APK uses the official release package; an older inspection APK can be a separate package with its own saved library. No uninstall or app-data reset is required by this change. The AAB is for Play Console; APK is for phone installation. Data sync remains required for foreground downloads; the existing declaration/video guide still applies. No billing, website, backend or production account settings are changed in this Android release.
+
+## Earlier inspection preview
 
 Download: https://raw.githubusercontent.com/alyeros47-dev/LAE-MUSIC/android-preview-downloads/LAE-MUSIC-Android-Preview.apk
 
