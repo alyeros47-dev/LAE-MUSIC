@@ -9,6 +9,12 @@ import androidx.work.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.Response
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.MediaType.Companion.toMediaType
@@ -30,7 +36,7 @@ class OfflineDownloadWorker(context:Context,params:WorkerParameters):CoroutineWo
             val req=Request.Builder().url(BuildConfig.API_ORIGIN+"/api/platform/offline/media").header("Origin",BuildConfig.API_ORIGIN).post(body.toString().toRequestBody("application/json".toMediaType())).build()
             val expected=p.getLong("audio_bytes");repo.requireSpace(expected);var last=-1
             repo.db.progress(owner,song.id,work,"downloading",0)
-            graph.api.client.newCall(req).execute().use { r ->
+            transfer(graph.api.client.newCall(req),part) { r ->
                 if(!r.isSuccessful)throw ApiException(r.code,"Download was not authorized. Reconnect and retry.")
                 val stream=r.body?.byteStream() ?: throw IOException("The song could not be downloaded")
                 val size=ProtectedAudio.write(stream,part,repo.mediaKey(owner),repo.binding(owner,song,p),20971520,{isStopped || graph.session.owner!=owner}) { bytes ->
@@ -46,6 +52,20 @@ class OfflineDownloadWorker(context:Context,params:WorkerParameters):CoroutineWo
         } catch(e:CancellationException) {repo.db.progress(owner,song.id,work,"queued",0);throw e}
         catch(e:Exception) {repo.db.progress(owner,song.id,work,"failed",0,e.message?.take(160) ?: "Could not save this song. Retry when connected.");Result.failure(workDataOf("error" to (e.message?.take(160) ?: "Could not save this song. Retry when connected.")))}
         finally {part.delete()}
+    }
+    /** Cancellation closes the actual HTTP call, including a stalled body read. */
+    private suspend fun transfer(call:Call,part:java.io.File,consume:(Response)->Unit):Unit = suspendCancellableCoroutine { result ->
+        result.invokeOnCancellation {call.cancel()}
+        call.enqueue(object:Callback {
+            override fun onFailure(call:Call,error:IOException) {if(result.isActive)result.resumeWithException(error)}
+            override fun onResponse(call:Call,response:Response) {
+                try {
+                    response.use {if(!result.isActive)return@use;consume(it)}
+                    if(result.isActive)result.resume(Unit)
+                } catch(e:Exception) {if(result.isActive)result.resumeWithException(e)}
+                finally {if(call.isCanceled())part.delete()}
+            }
+        })
     }
     private fun notification(title:String,progress:Int):ForegroundInfo {
         val manager=applicationContext.getSystemService(NotificationManager::class.java)
