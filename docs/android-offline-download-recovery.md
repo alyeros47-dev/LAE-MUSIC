@@ -39,6 +39,7 @@ financial record or paid generation API is changed.
 Instrumentation exercises the real WorkManager worker using an isolated signed
 licence and audio transport; it does not charge money or contact production for
 account writes. It covers terminal queue recovery, pre-transfer failure,
+an actual forced Android storage-low scheduling signal with sufficient real disk,
 percentage and notification progress, visible controls, pause, cancel, retry,
 removal, actual encrypted content and verified 100% completion. It then force
 stops/reboots the device and plays through the real media service with network

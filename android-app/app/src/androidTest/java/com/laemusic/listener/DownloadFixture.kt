@@ -63,6 +63,8 @@ object DownloadFixture {
         coil.Coil.setImageLoader(coil.ImageLoader.Builder(context).okHttpClient(client).build())
         var scenario:ActivityScenario<MainActivity>?=null
         try {
+            withTimeout(10000){while(context.registerReceiver(null,android.content.IntentFilter(android.content.Intent.ACTION_DEVICE_STORAGE_LOW))==null)delay(100)}
+            assertTrue("The fixture needs ample real storage despite the forced Android storage-low signal",context.noBackupFilesDir.usableSpace>22020096)
             graph.offline.db.remove(owner,song.id);graph.offline.file(owner,song.id).delete()
             val manager=WorkManager.getInstance(context)
             // Reproduce the real pre-start failure: WorkManager is terminal but
