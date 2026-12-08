@@ -1,0 +1,79 @@
+name: Verify published Android v6 installation
+on:
+  push:
+    branches: ['diagnostic/android-v6-install']
+    paths: ['.github/workflows/android-release-install.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install-published-apk:
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [26, 30, 35, 36]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Download the exact published APKs and verify bytes
+        shell: bash
+        run: |
+          mkdir -p evidence
+          curl -fL --retry 2 --max-time 90 -o v6.apk https://raw.githubusercontent.com/alyeros47-dev/LAE-MUSIC/android-preview-downloads/LAE-MUSIC-Android-v6.apk
+          echo 'a7974e223fa672c709f2f56024004439b22d69fa1d068191374452027b5061c3  v6.apk' | sha256sum -c -
+          curl -fL --retry 2 --max-time 90 -o original-preview.apk https://raw.githubusercontent.com/alyeros47-dev/LAE-MUSIC/android-preview-downloads/LAE-MUSIC-Preferences-Preview.apk
+          echo '43830f57b2bf789c1aaf4f132f82e61fce6202690b598a27c7ae5354079be2e9  original-preview.apk' | sha256sum -c -
+      - name: Enable disposable device acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install emulator system image
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            if sdkmanager --install "system-images;android-${{ matrix.api }};google_apis;x86_64"; then exit 0; fi
+          done
+          exit 1
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            adb install original-preview.apk > evidence/preview-install.txt 2>&1
+            cat evidence/preview-install.txt
+            grep -q Success evidence/preview-install.txt
+            adb install v6.apk > evidence/release-install.txt 2>&1
+            cat evidence/release-install.txt
+            grep -q Success evidence/release-install.txt
+            adb install -r v6.apk > evidence/release-reinstall.txt 2>&1
+            cat evidence/release-reinstall.txt
+            grep -q Success evidence/release-reinstall.txt
+            adb shell svc wifi disable
+            adb shell svc data disable
+            adb shell am start -W -n com.laemusic.listener/com.laemusic.listener.MainActivity > evidence/release-launch.txt 2>&1
+            cat evidence/release-launch.txt
+            grep -q 'Status: ok' evidence/release-launch.txt
+            sleep 5
+            adb shell pidof com.laemusic.listener > evidence/release-process.txt
+            test -s evidence/release-process.txt
+            adb shell dumpsys package com.laemusic.listener > evidence/release-package.txt
+            adb shell screencap -p /sdcard/v6-install.png
+            adb pull /sdcard/v6-install.png evidence/v6-install.png
+            adb logcat -d -s AndroidRuntime:E > evidence/runtime-errors.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: published-v6-install-api-${{ matrix.api }}
+          path: evidence/
