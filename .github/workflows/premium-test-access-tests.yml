@@ -2,9 +2,9 @@ name: Isolated Premium test-access verification
 on:
   push:
     branches: [fix/closed-testing-premium-access]
-    paths: ['lib/premium-test-access.js', 'lib/premium-listeners.js', 'lib/offline-listening.js', 'migrations/045-premium-test-access.sql', 'tests/premium-test-access-postgres.cjs', '.github/workflows/premium-test-access-tests.yml']
+    paths: ['server.js', 'lib/closed-testing-operation.js', 'tests/closed-testing-operation.test.cjs', 'lib/premium-test-access.js', 'lib/premium-listeners.js', 'lib/offline-listening.js', 'migrations/045-premium-test-access.sql', 'tests/premium-test-access-postgres.cjs', '.github/workflows/premium-test-access-tests.yml']
   pull_request:
-    paths: ['lib/premium-test-access.js', 'lib/premium-listeners.js', 'lib/offline-listening.js', 'migrations/045-premium-test-access.sql', 'tests/premium-test-access-postgres.cjs', '.github/workflows/premium-test-access-tests.yml']
+    paths: ['server.js', 'lib/closed-testing-operation.js', 'tests/closed-testing-operation.test.cjs', 'lib/premium-test-access.js', 'lib/premium-listeners.js', 'lib/offline-listening.js', 'migrations/045-premium-test-access.sql', 'tests/premium-test-access-postgres.cjs', '.github/workflows/premium-test-access-tests.yml']
 permissions:
   contents: read
 jobs:
@@ -29,5 +29,6 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci
+      - run: node tests/closed-testing-operation.test.cjs
       - run: node tests/premium-test-access-postgres.cjs
       - run: npm run test:postgres

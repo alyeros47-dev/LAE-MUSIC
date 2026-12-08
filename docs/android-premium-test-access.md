@@ -37,6 +37,10 @@ No password or payment verification should be invented to activate a test grant.
 
 Production account diagnosis and activation use privileged access and must not
 publish account metadata, connection strings, password material or credentials
-in CI logs. The proposed production operator job remains a local review draft
-until separately authorized. The checked-in GitHub workflow uses only a
-disposable localhost PostgreSQL fixture and has no production credentials.
+in CI logs. A short-lived private Render environment request can run the operation
+inside the existing service after migrations, with a two-hour maximum request
+lifetime and RSA-OAEP/AES-GCM encrypted results in private Render logs. It does
+not expose a public endpoint, send account data to GitHub Actions, or reset
+passwords/link roles. Clear the operator environment flag after verification.
+The checked-in GitHub workflow uses only a disposable localhost PostgreSQL
+fixture and has no production credentials.

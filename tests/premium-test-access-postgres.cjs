@@ -57,5 +57,15 @@ test('bounded non-financial Premium test access and actual protected offline pip
    await assert.rejects(pool.query("INSERT INTO offline_grants(id,listener_id,device_id,track_id,entitlement_id,test_access_id,asset_hash,issued_at,expires_at,token) VALUES($1,$2,$3,$4,NULL,$5,$6,$7,$8,$9)",[key(),other,otherDevice,track,term.test_access_id,grant.asset_hash,grant.issued_at,grant.expires_at,grant.token]),/offline_grant_test_owner/);
    assert.deepEqual(await counts(),before);
   });
+  await t.test('private in-service operator audits only supplied accounts, encrypts results, and grants only the owner',async()=>{
+   const who=await listener('runtime-owner'),digest=x=>crypto.createHash('sha256').update(x).digest('hex'),pair=crypto.generateKeyPairSync('rsa',{modulusLength:3072}),operation=require('../lib/closed-testing-operation');
+   function request(mode){return {RENDER_SERVICE_ID:operation.SERVICE,LAE_CLOSED_TESTING_OPERATION:JSON.stringify({id:'isolated_runtime_operator_request',mode,owner_digest:digest('runtime-owner@closed-test.invalid'),wife_digest:digest('artist@closed-test.invalid'),created_at:new Date(clock).toISOString(),expires_at:new Date(clock+3600000).toISOString(),report_public_key:pair.publicKey.export({type:'spki',format:'pem'})})};}
+   function decode(line){const b=JSON.parse(line.slice('LAE_CLOSED_TESTING_RESULT '.length)),key=crypto.privateDecrypt({key:pair.privateKey,oaepHash:'sha256'},Buffer.from(b.key,'base64')),d=crypto.createDecipheriv('aes-256-gcm',key,Buffer.from(b.iv,'base64'));d.setAAD(Buffer.from(b.context));d.setAuthTag(Buffer.from(b.tag,'base64'));return JSON.parse(Buffer.concat([d.update(Buffer.from(b.ciphertext,'base64')),d.final()]).toString());}
+   const logs=[],beforeGrants=(await pool.query('SELECT COUNT(*)::int AS n FROM premium_test_access')).rows[0].n;
+   await operation.run({pool,env:request('audit'),now:()=>clock,log:x=>logs.push(x)});assert.equal((await pool.query('SELECT COUNT(*)::int AS n FROM premium_test_access')).rows[0].n,beforeGrants);
+   const report=decode(logs[0]);assert.equal(report.accounts[0].listener_exists,true);assert.equal(report.accounts[1].artist_exists,true);assert.equal(report.accounts[1].listener_exists,false);assert.equal(report.passwords_read,false);assert.equal(report.grant,null);assert(!logs[0].includes('runtime-owner'));assert(!logs[0].includes('listener_exists'));
+   await operation.run({pool,env:request('grant'),now:()=>clock,log:x=>logs.push(x)});assert.equal((await access.active(pool,who,clock)).test_access_id,decode(logs[1]).grant.test_access_id);
+   await operation.run({pool,env:request('grant'),now:()=>clock,log:x=>logs.push(x)});assert.equal((await pool.query('SELECT COUNT(*)::int AS n FROM premium_test_access')).rows[0].n,beforeGrants+1);assert.deepEqual(await counts(),before);
+  });
  }finally{await pool.end();await control.query('DROP SCHEMA '+schema+' CASCADE');await control.end();}
 });
