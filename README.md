@@ -4,7 +4,11 @@ This delivery branch contains verified Android builds and earlier testing artifa
 
 ## Latest update — version 6: offline download recovery
 
-[Installable phone APK](https://raw.githubusercontent.com/alyeros47-dev/LAE-MUSIC/android-preview-downloads/LAE-MUSIC-Android-v6.apk) · [AAB for Play Console](https://raw.githubusercontent.com/alyeros47-dev/LAE-MUSIC/android-preview-downloads/LAE-MUSIC-Closed-Testing-v6.aab) · [Validation receipt](LAE-MUSIC-Closed-Testing-v6-validation.json) · [Testing guide](OFFLINE-DOWNLOAD-V6.md)
+**Phone installer compatibility package:** `LAE-MUSIC-v6-Install.apk` adds a traditional JAR signature alongside the existing APK v2/v3 signatures. Its application code, resources, manifest, package, version and original signing certificate match the original v6 APK exactly. This is a packaging compatibility attempt; the supplied phone’s exact generic installer rejection is not yet confirmed. The official AAB and original APK remain unchanged.
+
+The exact installer file passed Android 15 clean installation, reinstall, update in both directions with the original v6 APK, and launch. The earlier Preferences Preview remained installed and its private test data was preserved. [Installation CI](https://github.com/alyeros47-dev/LAE-MUSIC/actions/runs/48106498424) · [Installer validation receipt](LAE-MUSIC-v6-Install-validation.json) · [Original v6 APK](https://raw.githubusercontent.com/alyeros47-dev/LAE-MUSIC/android-preview-downloads/LAE-MUSIC-Android-v6.apk).
+
+[Phone installer APK](https://raw.githubusercontent.com/alyeros47-dev/LAE-MUSIC/android-preview-downloads/LAE-MUSIC-v6-Install.apk) · [AAB for Play Console](https://raw.githubusercontent.com/alyeros47-dev/LAE-MUSIC/android-preview-downloads/LAE-MUSIC-Closed-Testing-v6.aab) · [Validation receipt](LAE-MUSIC-Closed-Testing-v6-validation.json) · [Testing guide](OFFLINE-DOWNLOAD-V6.md)
 
 Package **com.laemusic.listener** · version code **6** · version name **0.3.3-preview** · target API **36**. The APK and AAB use the original upload certificate. The APK is generated from this same tested AAB.
 

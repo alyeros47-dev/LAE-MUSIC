@@ -1,6 +1,6 @@
 # Testing offline downloads in Android v6
 
-1. Install `LAE-MUSIC-Android-v6.apk` on the testing phone, or distribute the matching version 6 AAB through Play closed testing. Profile identifies version 0.3.3-preview / build 6.
+1. Install `LAE-MUSIC-v6-Install.apk` (the compatibility-packaged phone APK) on the testing phone, or distribute the matching version 6 AAB through Play closed testing. Profile identifies version 0.3.3-preview / build 6.
 2. Sign in normally to the existing Premium testing account while online. Use the existing password; no new purchase is required for an account with active test access.
 3. In Downloads, tap Retry for a previously stuck queued entry. For a new song, open Discover, tap its (…) menu, then Save offline.
 4. Open Downloads. Scheduler waiting and secure preparation have their own labels; transfer percentages come from actual encrypted bytes written. Pause or Cancel stops that work. Retry starts a fresh authorized transfer; Remove removes the entry and local audio.
