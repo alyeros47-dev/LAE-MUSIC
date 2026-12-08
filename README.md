@@ -2,6 +2,18 @@
 
 This delivery branch contains verified Android builds and earlier testing artifacts. It does not deploy the live website.
 
+## Phone inspection: LAE-MUSIC Offline Test
+
+[Download LAE-MUSIC-Offline-Test-v6.apk](https://raw.githubusercontent.com/alyeros47-dev/LAE-MUSIC/android-preview-downloads/LAE-MUSIC-Offline-Test-v6.apk) · [Validation receipt](LAE-MUSIC-Offline-Test-v6-validation.json) · [Phone instructions](OFFLINE-TEST-APP.md)
+
+Use this separately labelled inspection app when Android reports a conflict with an existing package. It installs alongside the earlier preview and official app, keeping their private data. Application ID: **com.laemusic.listener.offlinetest6**. Launcher name: **LAE-MUSIC Offline Test**. It uses the original owner upload certificate, the v6 offline engine and existing Premium/device/licence restrictions. It is non-debuggable and has its own private encrypted library. Sign in normally and save the song anew; old local queues are not copied across app sandboxes.
+
+The official Google Play package remains **com.laemusic.listener**, with the existing version 6 AAB and signing identity. Do not upload this separate inspection package to the existing Play listing. Website, backend, payments and production account settings are unchanged.
+
+Verified: 28 unit tests, zero lint errors, nine Android 15 checks on this actual isolated package including real download progress/cancel/retry/removal and encrypted playback after force-stop/reboot with HTTP blocked. The owner-signed delivery APK also passed clean install, reinstall and launch alongside both existing packages, preserving the earlier preview's private test marker. [Isolated device CI](https://github.com/alyeros47-dev/LAE-MUSIC/actions/runs/48110876066) · [Exact signed installer CI](https://github.com/alyeros47-dev/LAE-MUSIC/actions/runs/48113924935) · [Development PR #74](https://github.com/alyeros47-dev/LAE-MUSIC/pull/74).
+
+SHA-256: `2039e3f1de350dcc83d51fbce02ba397533733f877cc71063ebdd22b2a213967`. Size: **18,350,662 bytes**. Previous APKs and AABs remain available below.
+
 ## Latest update — version 6: offline download recovery
 
 **Phone installer compatibility package:** `LAE-MUSIC-v6-Install.apk` adds a traditional JAR signature alongside the existing APK v2/v3 signatures. Its application code, resources, manifest, package, version and original signing certificate match the original v6 APK exactly. This is a packaging compatibility attempt; the supplied phone’s exact generic installer rejection is not yet confirmed. The official AAB and original APK remain unchanged.
