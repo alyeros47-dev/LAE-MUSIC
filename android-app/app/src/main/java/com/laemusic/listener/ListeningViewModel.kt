@@ -26,6 +26,7 @@ class ListeningViewModel(app:Application):AndroidViewModel(app) {
     val graph=app.graph
     private val mutable=MutableStateFlow(ListeningState(user=graph.session.user,preferences=graph.discovery.preferences.value,dataSaver=graph.secure.get("data-saver")=="true",continuous=graph.secure.get("continuous")!="false"))
     val state=mutable.asStateFlow()
+    private var downloadsLoading=false
     private var controller:MediaController?=null
     private val future=MediaController.Builder(app,SessionToken(app,ComponentName(app,MusicPlaybackService::class.java))).buildAsync()
     private var cursor:String?=null;private var loadingPage=false;private var queryVersion=0
@@ -123,7 +124,20 @@ class ListeningViewModel(app:Application):AndroidViewModel(app) {
     fun addToPlaylist(song:Song,id:String){val owner=graph.session.owner;action {graph.api.json("/api/listener/playlist/tracks",JSONObject().put("playlistId",id).put("trackId",song.id).put("action","add"));if(graph.session.owner!=owner)return@action;graph.discovery.saved(song.id,1);message("Song added to your playlist.");dismiss()}}
     fun playlist(id:String){action {val x=graph.api.json("/api/listener/playlist/tracks?playlistId=$id");update {it.copy(sheet="playlist",artistSongs=x.songs())}}}
     fun save(song:Song){if(!signedIn())return;action {graph.offline.enqueue(song);loadDownloads();message("Download queued. Open Downloads to follow its progress.")}}
-    fun loadDownloads(){val owner=graph.session.owner;viewModelScope.launch(Dispatchers.IO) {val rows=owner?.let {graph.offline.db.rows(it)}.orEmpty();withContext(Dispatchers.Main){if(graph.session.owner!=owner)return@withContext;graph.discovery.verifiedDownloads(rows.filter {it.status=="ready"}.map {it.song.id}.toSet());update {it.copy(downloads=rows)}}}}
+    fun loadDownloads(){
+        if(downloadsLoading)return
+        downloadsLoading=true
+        val owner=graph.session.owner
+        viewModelScope.launch {
+            try {
+                val rows=withContext(Dispatchers.IO){owner?.let {graph.offline.downloads(it)}.orEmpty()}
+                if(graph.session.owner==owner){graph.discovery.verifiedDownloads(rows.filter {it.status=="ready"}.map {it.song.id}.toSet());update {it.copy(downloads=rows)}}
+            } catch(e:Exception){if(e is CancellationException)throw e;message("Could not refresh download progress. Please retry.")}
+            finally {downloadsLoading=false}
+        }
+    }
+    fun cancelDownload(song:Song){graph.session.owner?.let {graph.offline.cancel(it,song)};loadDownloads()}
+    fun retryDownload(song:Song){graph.session.owner?.let {graph.offline.cancel(it,song)};save(song)}
     fun pauseDownload(song:Song){graph.session.owner?.let {graph.offline.pause(it,song)};loadDownloads()}
     fun deleteDownload(song:Song){graph.session.owner?.let {owner->if(playerOffline() && state.value.current==song.id)controller?.stop();graph.offline.delete(owner,song);graph.discovery.saved(song.id,2,false)};loadDownloads()}
     fun openLink(uri:android.net.Uri?){if(uri?.scheme!="https" || uri.host !in setOf("lae-music.com","lae-music.onrender.com"))return;val id=uri.getQueryParameter("track") ?: uri.getQueryParameter("play") ?: return;if(!Regex("[1-9][0-9]{0,15}").matches(id))return;action {val song=Song.from(graph.api.json("/api/music/track/$id").getJSONObject("track"));update {it.copy(personalizedDiscovery=false,tracks=(listOf(song)+it.tracks).distinctBy {s->s.id},tab=Destination.DISCOVER,explore=false)};play(song)}}

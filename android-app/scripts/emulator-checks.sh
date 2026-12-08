@@ -13,6 +13,7 @@ capture_failure() {
 trap capture_failure EXIT
 adb install -r apk/app-debug.apk
 adb install -r testapk/app-debug-androidTest.apk
+adb shell pm grant com.laemusic.listener.preview.preferences android.permission.POST_NOTIFICATIONS
 run_case() {
   local test_case="$1" output="$2"
   adb shell am instrument -w -r -e class "$test_case" com.laemusic.listener.preview.preferences.test/androidx.test.runner.AndroidJUnitRunner > "evidence/$output.txt"

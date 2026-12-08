@@ -2,6 +2,13 @@ package com.laemusic.listener
 
 import android.content.Context
 import androidx.test.core.app.ActivityScenario
+import androidx.work.*
+import java.util.concurrent.TimeUnit
+import android.app.Notification
+import android.app.NotificationManager
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.*
 import okhttp3.*
 import okhttp3.MediaType.Companion.toMediaType
@@ -52,17 +59,66 @@ object DownloadFixture {
         val graph=AppGraph(context,client);graph.session.clear();(context.applicationContext as LaeApplication).graph=graph
         graph.secure.put("offline-highwater",null)
         graph.api.login("offline@test.invalid","SyntheticDownloadPassword123")
-        val scenario=ActivityScenario.launch(MainActivity::class.java)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {graph.discovery.switchAccount();graph.discovery.choose(ListeningPreferences(MusicChoice.BOTH))}
+        coil.Coil.setImageLoader(coil.ImageLoader.Builder(context).okHttpClient(client).build())
+        var scenario:ActivityScenario<MainActivity>?=null
         try {
             graph.offline.db.remove(owner,song.id);graph.offline.file(owner,song.id).delete()
+            val manager=WorkManager.getInstance(context)
+            // Reproduce the real pre-start failure: WorkManager is terminal but
+            // the persisted download still says queued. The old app never
+            // reconciled this and permanently refused another save attempt.
+            val queued=OneTimeWorkRequestBuilder<OfflineDownloadWorker>().setInputData(workDataOf("owner" to owner,"song" to song.json().toString())).setInitialDelay(1,TimeUnit.DAYS).addTag("account:$owner").build()
+            graph.offline.db.save(owner,song,"queued",work=queued.id.toString())
+            manager.enqueueUniqueWork("download:$owner:${song.id}",ExistingWorkPolicy.REPLACE,queued).result.get(15,TimeUnit.SECONDS)
+            manager.cancelWorkById(queued.id).result.get(15,TimeUnit.SECONDS)
+            assertEquals("queued",graph.offline.db.rows(owner).first {it.song.id==song.id}.status)
+            assertEquals("cancelled",graph.offline.downloads(owner).first {it.song.id==song.id}.status)
+            val orphan=Song("9999996","Interrupted queue","Fixture","9999998","Gospel")
+            graph.offline.db.save(owner,orphan,"queued",work=UUID.randomUUID().toString())
+            assertEquals("failed",graph.offline.downloads(owner).first {it.song.id==orphan.id}.status)
+            graph.offline.db.remove(owner,orphan.id)
+            // A worker that exits before transfer must report an actionable
+            // error rather than leaving a queued row forever.
+            val user=graph.session.user!!;graph.session.clear()
+            val failed=OneTimeWorkRequestBuilder<OfflineDownloadWorker>().setInputData(workDataOf("owner" to owner,"song" to orphan.json().toString())).addTag("account:$owner").build()
+            graph.offline.db.save(owner,orphan,"queued",work=failed.id.toString())
+            manager.enqueue(failed).result.get(15,TimeUnit.SECONDS)
+            withTimeout(30000){while(manager.getWorkInfoById(failed.id).get()?.state!=WorkInfo.State.FAILED)delay(100)}
+            graph.session.signedIn(user)
+            val failedRow=graph.offline.downloads(owner).first {it.song.id==orphan.id}
+            assertEquals("failed",failedRow.status);assertTrue(failedRow.error!!.contains("Sign in and retry"))
+            graph.offline.db.remove(owner,orphan.id)
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {graph.discovery.switchAccount()}
+            scenario=ActivityScenario.launch(MainActivity::class.java)
             graph.offline.enqueue(song)
             withTimeout(60000){while(graph.offline.db.rows(owner).none {it.song.id==song.id && it.status=="downloading" && it.progress>0})delay(100)}
+            val saving=graph.offline.db.rows(owner).first {it.song.id==song.id}
+            assertTrue(saving.progress in 1..99);assertNull(saving.licence)
+            val notifications=context.getSystemService(NotificationManager::class.java)
+            withTimeout(10000){while(notifications.activeNotifications.none {it.notification.extras.getInt(Notification.EXTRA_PROGRESS)>0 && it.notification.extras.getString(Notification.EXTRA_TEXT).orEmpty().contains("%")})delay(100)}
+            val deviceUi=UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+            withTimeout(10000){while(deviceUi.findObject(By.text("Downloads"))==null)delay(100)}
+            deviceUi.findObject(By.text("Downloads")).click()
+            withTimeout(10000){while(deviceUi.findObject(By.text("Cancel"))==null)delay(100)}
+            assertNotNull(deviceUi.findObject(By.text("Remove")))
             graph.offline.pause(owner,song);assertEquals("paused",graph.offline.db.rows(owner).first {it.song.id==song.id}.status)
             graph.offline.enqueue(song)
+            withTimeout(60000){while(graph.offline.db.rows(owner).none {it.song.id==song.id && it.status=="downloading" && it.progress>0})delay(100)}
+            graph.offline.cancel(owner,song)
+            assertEquals("cancelled",graph.offline.downloads(owner).first {it.song.id==song.id}.status)
+            withTimeout(10000){while(graph.offline.file(owner,song.id).parentFile!!.listFiles().orEmpty().any {it.name.endsWith(".part")})delay(100)}
+            graph.offline.enqueue(song)
             withTimeout(90000){while(graph.offline.db.rows(owner).none {it.song.id==song.id && it.status=="ready"})delay(200)}
-            val row=graph.offline.db.rows(owner).first {it.song.id==song.id};val p=graph.offline.verify(owner,row.licence!!)
-            assertTrue(mediaCalls.get()>=2);assertTrue(java.io.File(row.file).exists());assertFalse(java.io.File(row.file).readBytes().contentEquals(audio))
+            graph.offline.delete(owner,song)
+            assertTrue(graph.offline.db.rows(owner).none {it.song.id==song.id})
+            assertFalse(graph.offline.file(owner,song.id).exists())
+            graph.offline.enqueue(song)
+            withTimeout(90000){while(graph.offline.db.rows(owner).none {it.song.id==song.id && it.status=="ready"})delay(200)}
+            val row=graph.offline.downloads(owner).first {it.song.id==song.id};val p=graph.offline.verify(owner,row.licence!!)
+            assertEquals(100,row.progress)
+            assertTrue(mediaCalls.get()>=3);assertTrue(java.io.File(row.file).exists());assertFalse(java.io.File(row.file).readBytes().contentEquals(audio))
             ProtectedAudio.Reader(java.io.File(row.file),graph.offline.mediaKey(owner),graph.offline.binding(owner,song,p)).use {r->assertEquals(audio.size.toLong(),r.size);val header=ByteArray(44);r.read(0,header,0,44);assertEquals("RIFF",String(header.copyOfRange(0,4)))}
-        } finally {scenario.close();context.stopService(android.content.Intent(context,MusicPlaybackService::class.java))}
+        } finally {scenario?.close();context.stopService(android.content.Intent(context,MusicPlaybackService::class.java))}
     }
 }
