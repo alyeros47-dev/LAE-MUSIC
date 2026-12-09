@@ -1,7 +1,7 @@
 name: Launch release checks
 on:
   pull_request:
-    paths: ['lib/launch*', 'lib/artist-announcements.js', 'lib/public-sharing.js', 'web/launch-release.js', 'migrations/044-launch-release.sql', 'tests/launch-release*', '.github/workflows/launch-release-tests.yml']
+    paths: ['lib/launch*', 'lib/artist-announcements.js', 'lib/public-sharing.js', 'lib/exchange-rates.js', 'web/launch-release.js', 'web/currency.js', 'web/external-uploads.js', 'web/app.js', 'migrations/044-launch-release.sql', 'tests/launch-release*', 'tests/package-currency-browser.cjs', '.github/workflows/launch-release-tests.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,6 +30,7 @@ jobs:
       - run: npm ci
       - run: node tests/launch-release-postgres.cjs
       - run: npx playwright install --with-deps chromium
+      - run: node tests/package-currency-browser.cjs
       - run: node tests/launch-release-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
