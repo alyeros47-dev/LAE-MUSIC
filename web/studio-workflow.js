@@ -72,6 +72,7 @@ export function bindStudioWorkflow({
         "”. The server checks ownership, title and one-time use. The server also checks the generated audio and your artist-plan entitlement."
       : "Upload codes are available for each successfully generated song below. Lyrics generation alone does not issue a publishing code.";
   }
+  form.addEventListener('studio-upload-code-ready',event=>{setUploadCode(event.detail.uploadCode,event.detail.title);persist();});
   try {
     const draft = JSON.parse(
       localStorage.getItem("lae_studio_draft:" + artistId),
@@ -132,7 +133,7 @@ export function bindStudioWorkflow({
     savedVoiceControl.checked = wanted && ready;
     const text = by("studio-generation-voice-mode"), standard = by("studio-standard-voice");
     if(text) text.textContent = wanted ? ready ? "Generation voice: your saved voice profile. Voice resemblance depends on the sample and provider; an exact match is not guaranteed." : "Your saved voice is selected but is not ready. Generation will stop until it is available, or you explicitly choose the standard AI voice." : "Generation voice: standard AI voice. Select your saved profile above if you want to use it.";
-    if(standard) standard.hidden = !wanted;
+    if(standard) standard.hidden = musicForm.dataset.compactStudio==='true'||!wanted;
   }
   try {
     const saved = JSON.parse(localStorage.getItem(musicKey));
@@ -186,6 +187,7 @@ export function bindStudioWorkflow({
     for (const [name, value] of Object.entries(values))
       musicForm.elements[name].value = value;
     musicForm.dispatchEvent(new Event("input", { bubbles: true }));
+    form.dispatchEvent(new CustomEvent('studio-open-tab',{detail:'music'}));
     musicForm.elements.lyrics.focus();
     musicForm.scrollIntoView({
       block: "start",
@@ -237,13 +239,13 @@ export function bindStudioWorkflow({
       recognition.onend = () => {
         if (speech === recognition) speech = null;
         if (canAct()) {
-          dictate.textContent = "🎙 Dictate my song idea";
+          if(lyricsForm.dataset.compactStudio!=='true')dictate.textContent = '🎙 Dictate my song idea';dictate.setAttribute('aria-label','Dictate song description');
           dictate.setAttribute("aria-pressed", "false");
         }
       };
       try {
         recognition.start();
-        dictate.textContent = "Stop dictation";
+        if(lyricsForm.dataset.compactStudio!=='true')dictate.textContent = 'Stop dictation';dictate.setAttribute('aria-label','Stop dictation');
         dictate.setAttribute("aria-pressed", "true");
         dictation.textContent =
           "Listening to your idea. Your browser may send speech to its online recognition service. Press Stop when finished.";
@@ -257,13 +259,14 @@ export function bindStudioWorkflow({
     save = by("studio-save-voice"),
     record = by("studio-record-voice"),
     stop = by("studio-stop-voice");
-  let savingVoice = false;
+  let savingVoice = false,submittedSample=null;
   const refreshSave = () => {
     save.disabled =
       !storageReady ||
       savingVoice ||
       voiceProfile.failure?.retry_allowed === false ||
       !sample ||
+      sample===submittedSample ||
       ["training", "submitting", "verification_required"].includes(
         voiceProfile.status,
       ) ||
@@ -275,6 +278,8 @@ export function bindStudioWorkflow({
     sample = null;
     by("studio-voice-preview").removeAttribute("src");
     by("studio-voice-preview").hidden = true;
+    const clock=by('studio-recording-timer');if(clock)clock.textContent='0:00';
+    const canvas=by('studio-voice-waveform');canvas?.getContext('2d')?.clearRect(0,0,canvas.width,canvas.height);
     refreshSave();
   }
   function useSample(file) {
@@ -403,7 +408,8 @@ export function bindStudioWorkflow({
           chunks.push(copy);
           count += copy.length;
         }
-        const second = Math.floor(count / rate);
+        const canvas=by('studio-voice-waveform');if(canvas){const draw=canvas.getContext('2d');if(draw){draw.clearRect(0,0,canvas.width,canvas.height);draw.strokeStyle='#f4c453';draw.lineWidth=1.5;draw.beginPath();for(let x=0;x<canvas.width;x++){const y=(.5+input[Math.floor(x*input.length/canvas.width)]*.45)*canvas.height;if(x===0)draw.moveTo(x,y);else draw.lineTo(x,y);}draw.stroke();}}
+        const second = Math.floor(count / rate);const clock=by('studio-recording-timer');if(clock)clock.textContent=Math.floor(second/60)+':'+String(second%60).padStart(2,'0');
         if (second !== shownSecond) {
           shownSecond = second;
           voiceStatus.textContent = "Recording " + Math.floor(second / 60) + ":" + String(second % 60).padStart(2, "0") + " / 4:00. Sing alone clearly; keep this page open. Press Stop recording when finished.";
@@ -431,6 +437,7 @@ export function bindStudioWorkflow({
     by("studio-voice-file").value = "";
     voiceStatus.textContent =
       "Local preview cleared. Any submitted voice profile is unchanged.";
+    if(musicForm.dataset.compactStudio==='true'&&!record.disabled&&!record.hidden)record.click();
   };
   by("studio-voice-consent").onchange = refreshSave;
   async function refreshVoice() {
@@ -438,14 +445,15 @@ export function bindStudioWorkflow({
     if (!canAct()) return;
     const ready = result.status === "ready";
     voiceProfile.status = result.status;
+    voiceProfile.inspection_simulation=result.inspection_simulation===true;
     voiceProfile.hasVoice = ready;
     voiceProfile.failure = result.failure || null;
     const customOption = lyricsForm.elements.voice?.querySelector(
       'option[value="custom"]',
     );
     if(customOption&&!ready)customOption.remove();
-    if(ready&&!customOption&&lyricsForm.elements.voice)lyricsForm.elements.voice.add(new Option('My saved voice profile','custom'));
-    musicForm.elements.useVoice.closest('label').hidden=!ready;
+    if(ready&&!customOption&&lyricsForm.elements.voice&&lyricsForm.dataset.compactStudio!=='true')lyricsForm.elements.voice.add(new Option('My saved voice profile','custom'));
+    musicForm.elements.useVoice.closest('label').hidden=musicForm.dataset.compactStudio==='true'||!ready;
     const voicePanel=by('studio-voice');if(voicePanel&&ready)voicePanel.hidden=false;
     const voiceNav=form.querySelector('[data-voice-navigation]');if(voiceNav&&ready)voiceNav.hidden=false;
     if (!ready && lyricsForm.elements.voice?.value === "custom")
@@ -454,7 +462,7 @@ export function bindStudioWorkflow({
     musicForm.elements.useVoice.disabled = !ready;
     if (!ready) musicForm.elements.useVoice.checked = false;
     showVoiceMode();
-    voiceStatus.textContent = ready
+    voiceStatus.textContent = result.inspection_simulation?'Inspection simulation — no provider training or real voice verification occurred.':ready
       ? "Your singing voice is ready. Select “Use my saved voice profile” to use it."
       : result.status === "training"
         ? "Your voice profile is training. Check again shortly."
@@ -525,6 +533,7 @@ export function bindStudioWorkflow({
       }
       voiceStatus.textContent = "Voice sample saved. Creating your profile…";
       const trained = await api("/api/voice/train", "POST", {});
+      submittedSample=sample;
       voiceProfile.status = trained.status;
       if (canAct()) {
         voiceStatus.textContent =
@@ -538,7 +547,7 @@ export function bindStudioWorkflow({
         // error must not invent an ambiguous provider reservation in the browser.
         try {
           const current = await api("/api/voice/profile");
-          Object.assign(voiceProfile, current);
+          Object.assign(voiceProfile, current);if(['ready','training','submitting','verification_required'].includes(current.status))submittedSample=sample;
         } catch {}
       }
     } finally {

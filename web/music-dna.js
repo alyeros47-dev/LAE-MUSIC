@@ -26,7 +26,7 @@ export function bindMusicDNA(form,saved,catalogue){
     if(gospelLink)gospelLink.hidden=department.value!=='gospel'||!reggaeGospel;
     for(const name of ['musicFamily','musicCountry','musicProfile','genre','beat','language','extraLanguage'])if(form.elements[name])form.elements[name].disabled=active||catalogue.launch==='gospel-phase-one';
     const custom=form.querySelector('[data-studio-custom-direction]');if(custom){custom.hidden=active||catalogue.launch==='gospel-phase-one';if(!active&&['musicFamily','musicCountry','musicProfile','genre','beat','language'].some(name=>form.elements[name]?.value))custom.open=true;}
-    languages.disabled=!active;mood.disabled=!active;mood.required=active;
+    languages.disabled=!active;mood.disabled=!active;mood.required=active&&form.dataset.compactStudio!=='true';if(form.dataset.compactStudio==='true')mood.value='';
     const category=groups().find(c=>c.id===group.value);
     const examples=catalogue.styles.filter(s=>s.category_id===category?.id);
     form.querySelector('#music-dna-group-description').textContent=category?`${category.name}: ${examples.length} individual styles. Example sound: ${examples[0]?.description||examples[0]?.name||category.name}`:department.value?`${departmentNames[department.value]}: ${groups().length} groups and ${catalogue.styles.filter(s=>s.department_id===department.value).length} individual styles.`:'';
