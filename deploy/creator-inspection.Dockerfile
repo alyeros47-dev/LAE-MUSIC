@@ -1,0 +1,14 @@
+# Temporary read-only design inspection: no database, provider SDK or credentials.
+FROM node:22-bookworm-slim
+WORKDIR /app
+COPY package.json ./
+COPY scripts/creator-inspection-server.cjs scripts/gospel-inspection-server.cjs ./scripts/
+COPY lib ./lib
+COPY config ./config
+COPY data ./data
+COPY music-prompt-studio.html ./
+COPY web ./web
+USER node
+ENV PORT=10000
+EXPOSE 10000
+CMD ["node","scripts/creator-inspection-server.cjs"]

@@ -7,6 +7,7 @@
 <link rel="manifest" href="/web/manifest.webmanifest"><link rel="icon" href="/web/lae-logo-square.png" type="image/png" sizes="1254x1254"><link rel="apple-touch-icon" href="/web/lae-logo-square.png"><link rel="stylesheet" href="/web/ui.css">
 <script type="module" src="/web/app.js"></script>
 <link rel="stylesheet" href="/web/customer-support.css"><script type="module" src="/web/customer-support.js"></script>
+<link rel="stylesheet" href="/web/creator-dashboard.css">
 </head>
 <body>
 <a class="skip" href="#page">Skip to content</a>
@@ -14,20 +15,19 @@
 <aside class="sidebar" id="sidebar" aria-label="Main navigation">
 <a class="brand brand-approved" href="/" data-nav aria-label="LAE-MUSIC home"><img src="/web/lae-logo-wide.png" width="176" height="60" alt="LAE-MUSIC — AI Music Studio, Stream, Publish, Earn" decoding="async" fetchpriority="high"></a>
 <button class="mobile-close icon-button" id="close-menu" aria-label="Close navigation">×</button>
-<p class="nav-label">YOUR WORLD OF MUSIC</p>
+<p class="nav-label">LISTEN</p>
 <nav id="primary-nav" aria-label="Music discovery">
-<a href="/account" data-nav data-icon="people">Your account</a>
 <a href="/" data-nav data-icon="home">Discover</a><a href="/artists" data-nav data-icon="people">Artists</a><a href="/library" data-nav data-icon="library">Your library</a><a href="/premium" data-feature="premium_access" data-feature-pending="true" hidden data-nav data-icon="spark">Premium listening</a><a href="/offline" data-feature="offline_library" data-feature-pending="true" hidden data-nav data-icon="library">Offline library</a>
 </nav>
-<p class="nav-label">MAKE YOUR NEXT MOVE</p>
-<nav aria-label="Artist and partner tools"><a href="/workspace" data-nav data-icon="grid">Artist workspace</a><a href="/studio" data-nav data-icon="spark">AI music studio</a><a href="/partners" data-nav data-icon="link">Partners network</a></nav>
-<div class="sidebar-bottom"><div class="creator-invite"><span class="eyebrow">MADE FOR INDEPENDENTS</span><h3>Your sound.<br>Your next chapter.</h3><p>Create original music in our Studio and publish it for a new audience.</p><a class="button secondary small" href="/join?role=artist" data-nav>Become an artist <span>↗</span></a></div><a class="account-link" href="/account" data-nav><span class="avatar" id="account-avatar">L</span><span id="account-label">Your account<small>Listen. Create. Connect.</small></span><span>↗</span></a></div>
+<p class="nav-label">CREATE & EARN</p>
+<nav aria-label="Artist and partner tools"><a href="/workspace" data-nav data-icon="grid">Creator Dashboard</a><a href="/studio" data-nav data-icon="spark">AI music studio</a><a href="/partners" data-affiliate-records data-nav data-icon="link">Affiliate Dashboard</a></nav>
+<div class="sidebar-bottom"><a class="account-link" href="/account" data-nav><span class="avatar" id="account-avatar">L</span><span id="account-label">Your account<small>Listen. Create. Connect.</small></span><span>↗</span></a></div>
 </aside>
 <button id="menu-backdrop" class="menu-backdrop" aria-label="Close navigation" hidden></button>
 <div class="main-shell">
-<header class="topbar"><button class="icon-button mobile-menu" id="open-menu" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">☰</button><form class="global-search" id="global-search" role="search"><span id="search-icon" aria-hidden="true"></span><label class="sr-only" for="global-query">Search songs and artists</label><input id="global-query" name="q" placeholder="Search songs, artists, and sounds" autocomplete="off"><kbd>/</kbd></form><div class="header-actions"><button class="button secondary small currency-trigger" id="currency-trigger" aria-label="Display currency: USD">USD</button><span class="independent"><i></i> Independent by nature</span><a class="button secondary small" href="/join" data-nav id="header-signin">Sign in <span>↗</span></a></div></header>
+<header class="topbar"><button class="icon-button mobile-menu" id="open-menu" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">☰</button><form class="global-search" id="global-search" role="search"><span id="search-icon" aria-hidden="true"></span><label class="sr-only" for="global-query">Search songs and artists</label><input id="global-query" name="q" placeholder="Search songs, artists, and sounds" autocomplete="off"><kbd>/</kbd></form><div class="header-actions"><button class="button secondary small currency-trigger" id="currency-trigger" aria-label="Display currency: USD">USD</button><a class="button secondary small" href="/join" data-nav id="header-signin">Sign in <span>↗</span></a></div></header>
 <main id="page" tabindex="-1" aria-live="polite"><div class="skeleton-page" aria-label="Loading music"><div></div><div></div><div></div></div></main>
-<footer class="site-footer"><a href="/" data-nav>LAE-MUSIC</a><span>Independent sound. Infinite possibility.</span><a href="/about" data-nav>About us</a><a href="/how-it-works" data-nav>How it works</a><a href="/publishing-policy" data-nav>Publishing policy</a><a href="/faq" data-nav>FAQs</a><a href="/privacy" data-nav>Privacy Policy</a><a href="/terms" data-nav>Terms of Service</a><a href="/contact" data-nav>Contact us</a><a href="/delete-account" data-nav>Delete account</a><a href="/partners" data-nav>Partners & Affiliate Network</a></footer>
+<footer class="site-footer"><a href="/" data-nav>LAE-MUSIC</a><span>Independent sound. Infinite possibility.</span><a href="/about" data-nav>About us</a><a href="/how-it-works" data-nav>How it works</a><a href="/publishing-policy" data-nav>Publishing policy</a><a href="/faq" data-nav>Help Centre</a><a href="/privacy" data-nav>Privacy Policy</a><a href="/terms" data-nav>Terms of Service</a><a href="/contact" data-nav>Contact us</a><a href="/delete-account" data-nav>Delete account</a><a href="/partners" data-affiliate-records data-nav>Affiliate Dashboard</a></footer>
 </div>
 </div>
 <section id="player" class="player" aria-label="Music player" hidden>

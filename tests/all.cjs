@@ -11,6 +11,7 @@ require('./services.test.cjs');
 require('./platform.test.cjs');
 require('./public-information.test.cjs');
 require('./public-catalog.test.cjs');
+require('./dashboard-navigation.test.cjs');
 require('./router.test.cjs');
 require('./player.test.cjs');
 require('./public-audio.test.cjs');

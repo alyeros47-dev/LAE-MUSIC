@@ -1,0 +1,53 @@
+name: Creator dashboard inspection checks
+on:
+  push:
+    branches: [redesign/creator-dashboard-inspection]
+  pull_request:
+    paths: ['web/**', 'lib/dashboard-data.js', 'lib/platform.js', 'server.js', 'tests/dashboard*', 'scripts/creator-inspection-server.cjs', 'deploy/creator-inspection.Dockerfile']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: lae_test
+          POSTGRES_PASSWORD: local_ci_only
+          POSTGRES_DB: lae_music_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgres://lae_test:local_ci_only@127.0.0.1:5432/lae_music_ci
+      LAE_DB_TESTS: 'true'
+      LAE_DASHBOARD_ARTIFACTS: artifacts/creator-redesign
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test && node --test tests/dashboard-navigation.test.cjs
+      - run: node tests/dashboard-postgres.cjs && node tests/adsense-catalog-postgres.cjs
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/dashboard-browser.cjs && npm run test:player:browser
+      - name: Build only the keyless inspection container
+        run: |
+          docker build -f deploy/creator-inspection.Dockerfile -t creator-inspection .
+          docker run -d --name creator-inspection -p 127.0.0.1:3019:10000 creator-inspection
+          node -e 'const assert=require("node:assert/strict");(async()=>{for(let n=0;n<15;n++){try{const h=await(await fetch("http://127.0.0.1:3019/health")).json();assert.equal(h.database_connected,false);assert.equal(h.paid_calls_possible,false);const r=await fetch("http://127.0.0.1:3019/api/platform/purchases",{method:"POST"});assert.equal(r.status,405);return;}catch(e){if(n===14)throw e;await new Promise(r=>setTimeout(r,1000));}}})().catch(e=>{console.error(e);process.exitCode=1})'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: creator-dashboard-desktop-mobile
+          path: artifacts/creator-redesign
+      - name: Stop only the CI inspection container
+        if: always()
+        run: docker rm -f creator-inspection 2>/dev/null || true

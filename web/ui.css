@@ -2241,7 +2241,7 @@ h1,h2,h3,.eyebrow,.panel p{overflow-wrap:anywhere}.page-heading>div{min-width:0}
 @media(max-width:600px){.hero-art.brand-feature-art{inset:auto 12px 12px auto;width:clamp(88px,25vw,108px);height:clamp(88px,25vw,108px);opacity:1}.brand-feature-art:before{display:none}.hero-art .vinyl.brand-feature{width:100%;height:100%}}
 
 /* Temporarily paused launch features; records and administrator tools remain. */
-.affiliate-paused a[href^="/partners"],.affiliate-paused a[href^="/affiliate"],.affiliate-paused a[href^="/referral-demo"],.affiliate-paused [data-affiliate-promotion]{display:none!important}
+.affiliate-paused a[href^="/partners"]:not([data-affiliate-records]),.affiliate-paused a[href^="/affiliate"]:not([data-affiliate-records]),.affiliate-paused a[href^="/referral-demo"],.affiliate-paused [data-affiliate-promotion]{display:none!important}
 
 .announcement-message{white-space:pre-wrap;overflow-wrap:anywhere}
 .affiliate-paused a[href*="role=partner"]{display:none!important}

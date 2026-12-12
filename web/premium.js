@@ -378,7 +378,7 @@ export async function artistRoyaltiesPage(view, url, intro, ctx) {
       intro +
         heading(
           "STREAMING ROYALTIES",
-          "Your sound. Your share.",
+          "Streaming royalties",
           "New Premium payments reserve 30% of eligible revenue for affiliate/team rewards; artists share half of the remaining 70% through eligible streams. Earlier contracts retain their recorded terms.",
         ) +
         `<form id="royalty-filter" class="row-actions"><label>Accounting month<input type="month" name="month" value="${e(month)}" required></label><label>Records<select name="mode" aria-label="Records"><option value="live" ${mode === "live" ? "selected" : ""}>Live</option><option value="test" ${mode === "test" ? "selected" : ""}>Sandbox · not cash</option></select></label><label>Accounting currency<select name="currency"><option value="USD" ${currency === "USD" ? "selected" : ""}>USD</option><option value="NGN" ${currency === "NGN" ? "selected" : ""}>Legacy NGN</option></select></label><button type="submit" class="button secondary">View period</button><p class="form-status" role="status"></p></form><div class="metrics">${[
@@ -408,27 +408,27 @@ export async function artistRoyaltiesPage(view, url, intro, ctx) {
               true,
             )
           : "") +
-        heading("SONG PERFORMANCE", "Every song, accounted for.") +
+        heading("SONG PERFORMANCE", "Song performance") +
         table(x.songs, [
           ["track_id", "Song ID"],
           ["streams", "Eligible plays"],
           ["amount_minor", "Estimated royalty", price],
         ]) +
-        heading("FINALIZED STATEMENTS", "A permanent record.") +
+        heading("FINALIZED STATEMENTS", "Finalized statements") +
         table(x.finalized, [
           ["month", "Month"],
           ["mode", "Records"],
           ["streams", "Plays"],
           ["amount_minor", "Finalized liability", accountAmount],
         ]) +
-        heading("ADJUSTMENTS", "Corrections stay visible.") +
+        heading("ADJUSTMENTS", "Adjustments") +
         table(x.adjustments, [
           ["month", "Month"],
           ["mode", "Records"],
           ["amount_minor", "Adjustment", accountAmount],
           ["resolution", "Recovery status"],
         ]) +
-        heading("WITHDRAWALS", "Reserved and completed requests.") +
+        heading("WITHDRAWALS", "Withdrawal requests") +
         table(x.withdrawals, [
           ["id", "Request"],
           ["currency", "Currency"],

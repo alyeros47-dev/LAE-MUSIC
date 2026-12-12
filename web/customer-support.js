@@ -1,5 +1,5 @@
 // Independent from the music player and route rendering. No account data is read.
-const root=document.createElement('aside');
+const root=document.createElement('section');
 root.id='customer-support';root.setAttribute('aria-label','LAE-MUSIC support');
 root.innerHTML=`<button class="support-launch button" aria-label="Open customer support" aria-expanded="false"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11a8 8 0 0 1-8 8H7l-5 3 1.5-6A8 8 0 0 1 3 5a8 8 0 0 1 10-2 8 8 0 0 1 8 8Z"/><path d="M7 10h10M7 14h6"/></svg> Help</button>
 <section class="support-window" role="dialog" aria-label="Customer support" hidden>
@@ -9,7 +9,7 @@ root.innerHTML=`<button class="support-launch button" aria-label="Open customer 
 <form class="support-form"><label for="support-question">How can we help?</label><textarea id="support-question" rows="2" maxlength="1000" placeholder="Type your question…" required></textarea><div><span class="support-status" role="status"></span><button class="button" type="submit">Send</button></div></form>
 <footer><button class="support-new" type="button">New chat</button><div class="support-handoff" hidden><p>Would you like to contact our customer support representative on WhatsApp?</p><label><input type="checkbox" class="support-consent"> Include a short description of the issue</label><p class="support-summary" hidden></p><a class="button" target="_blank" rel="noopener noreferrer">Open WhatsApp</a></div></footer>
 </section>`;
-document.body.append(root);
+(document.querySelector('.site-footer')||document.body).append(root);
 const $=s=>root.querySelector(s),launch=$('.support-launch'),panel=$('.support-window'),log=$('.support-messages'),form=$('form'),field=$('textarea'),send=$('button[type="submit"]'),status=$('.support-status'),handoff=$('.support-handoff');
 let conversation='',busy=false,number='',summary='I need help using LAE-MUSIC.',request=null,prior='';
 function text(tag,value,className=''){const n=document.createElement(tag);n.textContent=value;if(className)n.className=className;return n;}
