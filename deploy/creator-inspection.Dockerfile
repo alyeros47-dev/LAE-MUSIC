@@ -3,6 +3,7 @@ FROM node:22-bookworm-slim
 WORKDIR /app
 COPY package.json ./
 COPY scripts/creator-inspection-server.cjs scripts/gospel-inspection-server.cjs ./scripts/
+COPY tests/partner-accounting-browser-fixture.cjs ./tests/partner-accounting-browser-fixture.cjs
 COPY lib ./lib
 COPY config ./config
 COPY data ./data

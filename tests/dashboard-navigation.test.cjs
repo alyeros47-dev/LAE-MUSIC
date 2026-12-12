@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
-const moduleURL='data:text/javascript;base64,'+fs.readFileSync(require.resolve('../web/creator-dashboard.js')).toString('base64');
+const moduleURL='data:text/javascript;base64,'+Buffer.from(fs.readFileSync(require.resolve('../web/creator-dashboard.js'),'utf8').replace("import {creatorMilestonePanel,partnerAccountingPanel,bindPartnerAccounting} from './partner-accounting.js';",'')).toString('base64');
 test('legacy creator links keep checkout, upload, reporting and referral context through canonical navigation',async()=>{
  const {canonicalCreatorURL,creatorLocation}=await import(moduleURL);
  for(const [tab,section,detail] of [['catalog','music','published'],['releases','music','drafts'],['external','music','external'],['moderation','music','comments'],['upload','music','upload'],['royalties','earnings','royalties'],['finance','earnings','withdrawals'],['launch','growth','benefits'],['growth','growth',''],['plans','subscription','packages'],['membership','subscription','membership'],['purchases','subscription','purchases'],['profile','settings','profile'],['announcements','notifications','all']]){

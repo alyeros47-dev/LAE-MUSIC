@@ -13,7 +13,7 @@ const target=require('./ci-database.cjs').ciDatabase();
   await pool.query('UPDATE launch_controls SET affiliate_enabled=false WHERE singleton');
   const before=(await pool.query('SELECT COUNT(*)::int AS n FROM creators')).rows[0].n;
   const result=await data.affiliate({pool,artistId:owner,env:{NODE_ENV:'production'},payouts});
-  assert.equal(result.enabled,false);assert.equal(result.eligibility.eligible,false);assert.equal(result.eligibility.registration_free,true);
+  assert.equal(result.enabled,false);assert.equal(result.milestones.unavailable,undefined);assert.equal(result.accounting.unavailable,undefined);assert.equal(result.eligibility.eligible,false);assert.equal(result.eligibility.registration_free,true);
   assert.deepEqual(result.counts,{direct:2,indirect:1,qualified:0});assert.equal(result.links.referral_code,String(owner));assert.equal(new URL(result.links.referral_url).searchParams.get('ref'),String(owner));
   assert.equal(result.wallet.balances.USD.available_minor,0);assert.equal(result.referrals.some(r=>r.display_name==='other'),false);
   const l=await data.affiliate({pool,listenerId:listener,env:{NODE_ENV:'production'},payouts});assert.equal(l.identity,null);assert.equal(l.links,null);
