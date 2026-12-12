@@ -1,4 +1,4 @@
-# LAE-MUSIC creator dashboard inspection — 11 December 2026
+# LAE-MUSIC creator dashboard inspection — 12 December 2026
 
 Status: inspection branch only. Production merge requires the owner's inspection and approval.
 
@@ -45,8 +45,8 @@ The previously uncommitted AdSense technical corrections were carried forward as
 - Production base: `9c4a607594a12e3bf8dd23b675ac191371a1e66d`.
 - Pre-redesign source archive, existing AdSense patch, new-file archive and checksums: `/workspace/.private/lae-creator-rollback-20261211` (also copied under `/tmp`). The original audit checkout is untouched. No general reset was performed.
 - Inspection branch: `redesign/creator-dashboard-inspection`. Production main and the live Render service are not deployment targets.
-- The inspection server is keyless and read-only, with an explicit sample-account banner, blocked mutations, no database connection and no paid generation/payment calls. Sample figures exist only in the inspection server; the production frontend uses authenticated backend endpoints.
-- A separate free Render inspection service provides phone access. No paid compute plan, database, storage or provider integration is added.
+- The inspection server is keyless and read-only, with an explicit sample-account banner, blocked mutations, no database connection and no paid generation/payment calls. Sample figures and sample referral destinations (confined to the inspection site) exist only in the inspection server; the production frontend uses authenticated backend endpoints.
+- Inspection: https://lae-music-dashboard-inspection.onrender.com/inspection?role=artist . A separate free Render inspection service provides phone access using the same keyless Docker method as the earlier Gospel inspection. No paid compute plan, database, storage or provider integration is added.
 
 ## Verification
 

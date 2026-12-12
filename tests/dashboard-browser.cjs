@@ -31,18 +31,20 @@ const output=process.env.LAE_DASHBOARD_ARTIFACTS||'/tmp/lae-dashboard-screenshot
   for(const persona of ['affiliate','inactive-affiliate','paused-affiliate']){
    await page.goto(origin+'/inspection?role='+persona);await page.locator('.dashboard-stats').waitFor();if(width<700)await page.locator('[data-creator-menu]').click();await page.locator('.creator-nav a').filter({hasText:'Affiliate Dashboard'}).click();await page.locator('#affiliate-copy').waitFor();await check();
    await page.locator('#affiliate-copy').click();await page.waitForFunction(()=>document.querySelector('#affiliate-share-status').textContent.includes('copied'));assert.match(await page.locator('#affiliate-share-status').innerText(),/copied/);
-   assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'https://lae-music.com/join?ref=7');
+   assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'https://lae-music-dashboard-inspection.onrender.com/join?ref=7');
    if(persona==='paused-affiliate'){assert(await page.getByText('Programme paused',{exact:true}).isVisible());assert.equal(await page.locator('#affiliate-opt-in').count(),0);}
    if(persona==='affiliate')await page.screenshot({path:output+'/affiliate-'+width+'.png',fullPage:true});
   }
   for(const persona of ['listener','premium','listener-affiliate']){
    await page.goto(origin+'/inspection?role='+persona);await page.getByRole('heading',{name:'My Music',exact:true}).waitFor();await check();assert.equal(await page.locator('#header-signin').getAttribute('href'),'/library');
    await page.screenshot({path:output+'/'+persona+'-'+width+'.png',fullPage:true});
+   await page.locator('.listener-nav a').filter({hasText:'Premium'}).click();await page.getByRole('heading',{name:'A little more music. A direct connection.',exact:true}).waitFor();await check();await page.goto(origin+'/library');await page.locator('.listener-nav').waitFor();
    await page.locator('.listener-nav a').filter({hasText:'Affiliate Dashboard'}).click();await page.locator('.affiliate-link-panel').waitFor();await check();assert.equal(await page.locator('#affiliate-share-link').count(),persona==='listener-affiliate'?1:0,'only an explicitly connected affiliate has a link');if(persona==='listener-affiliate'){await page.getByRole('link',{name:'Withdrawals & statements',exact:true}).click();await page.locator('#affiliate-withdraw').waitFor();await check();}
    await page.locator('.listener-nav a').filter({hasText:'Account Settings'}).click();await page.locator('#listener-profile-form').waitFor();await check();
    await page.goto(origin+'/account?role=listener');await page.getByRole('heading',{name:'My Music',exact:true}).waitFor();assert.equal(new URL(page.url()).pathname,'/library');
   }
   await page.goto(origin+'/inspection?role=visitor');await page.locator('.skeleton-page').waitFor({state:'detached'});assert.equal(await page.locator('#header-signin').getAttribute('href'),'/join');await page.locator('#header-signin').click();await page.locator('#page input[type=password]').first().waitFor();
+  for(const path of ['/about','/how-it-works','/publishing-policy','/faq','/privacy','/terms','/contact']){await page.goto(origin+path);await page.locator('#page h1').waitFor();assert(!/Information unavailable/.test(await page.locator('#page').innerText()));assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}
   assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);await context.close();console.log('PASS '+width+': visitor, free/Premium listeners, creator, active/inactive/paused affiliates; canonical routes, settings, Studio/upload, real rendered values, referral copy, responsive layout and persistent expandable mini-player.');
  }}finally{await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

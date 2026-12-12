@@ -8,6 +8,7 @@ const personas=['visitor','listener','premium','artist','affiliate','inactive-af
 const artist={id:'7',display_name:'Inspection Artist',email:'artist@inspection.invalid',country:'NG',bio:''};
 const recording={id:'71',title:'Inspection recording',artist:artist.display_name,artist_id:artist.id,genre:'Gospel Praise',description:'Sample recording for interface inspection only.',plays:1248,status:'published',published_at:'2026-12-01',created_at:'2026-12-01'};
 const agreement=require('../lib/creator-agreement').disclosure();
+function inspectionLinks(){return JSON.parse(JSON.stringify(require('../lib/dashboard-data').productLinks(artist.id)).replaceAll('https://lae-music.com','https://lae-music-dashboard-inspection.onrender.com'));}
 function fixture(p,url,persona='artist') {
  const hasArtist=['artist','affiliate','inactive-affiliate','paused-affiliate'].includes(persona),hasListener=['listener','premium','listener-affiliate'].includes(persona);
  const eligible=['affiliate','paused-affiliate','listener-affiliate'].includes(persona),paused=persona==='paused-affiliate';
@@ -28,6 +29,7 @@ function fixture(p,url,persona='artist') {
  case '/api/music/artist':return {artist,tracks:[recording]};
  case '/api/platform/library':return {playlists:[],likes:[recording],history:[recording]};
  case '/api/listener/favorites':return {artists:[]};
+ case '/api/listener/comments':return {comments:[]};
  case '/api/listener/song-engagement':return {likes:3,liked:false};
  case '/api/listener/notifications':return {notifications:[]};
  case '/api/listener/push/key':return {enabled:false};
@@ -46,6 +48,9 @@ function fixture(p,url,persona='artist') {
  case '/api/platform/payments/refunds':return {cases:[]};
  case '/api/platform/manual-payments':return {payments:[]};
  case '/api/support/config':return {enabled:false};
+ case '/api/platform/premium/plans':return {...require('../lib/premium-pricing').catalog(),price_status:require('../lib/premium-pricing').catalog().status,providers:[],live_payments:false};
+ case '/api/platform/premium/status':return {active:persona==='premium',current:{starts_at:'2026-01-01',expires_at:'2099-01-01'},activity:{premium_streams:0},orders:[],entitlements:[]};
+ case '/api/platform/premium/complaints':return {complaints:[]};
  case '/api/platform/financial-policy':return require('../lib/financial-policy').disclosure();
  case '/api/platform/finance':return {balances:{USD:{available_minor:700,held_minor:0},NGN:{available_minor:0,held_minor:0}},withdrawals:[],history:[],legacy_gift_kobo:0,payouts_enabled:false};
  case '/api/platform/artist-royalties':return {counts:{total_plays:1248,qualifying_premium_plays:1000,free_plays:248},estimated_minor:150,lifetime_finalized_minor:1250,lifetime_adjustments_minor:0,previous_month_finalized_minor:100,available_minor:700,estimate_issues:0,songs:[],finalized:[],adjustments:[],withdrawals:[],notice:'Sample records; no money is connected.'};
@@ -60,13 +65,13 @@ function fixture(p,url,persona='artist') {
  case '/api/platform/social/providers':return {providers:[]};
  case '/api/platform/partners/eligibility':return {eligible,qualified:eligible,registered:eligible,registration_free:true};
  case '/api/platform/dashboard/affiliate':return {enabled:!paused,identity:hasArtist||persona==='listener-affiliate'?artist.id:null,eligibility:{eligible,qualified:eligible,registered:eligible},
-   links:hasArtist||persona==='listener-affiliate'?{...require('../lib/dashboard-data').productLinks(artist.id),referral_url:'https://lae-music.com/join?ref='+artist.id}:null,
+   links:hasArtist||persona==='listener-affiliate'?inspectionLinks():null,
    policy:require('../lib/affiliate-framework').disclosure(),counts:{direct:eligible?3:0,indirect:eligible?2:0,qualified:eligible?2:0},totals:[{currency:'USD',earned_minor:eligible?500:0}],
    wallet:hasArtist||persona==='listener-affiliate'?{balances:{USD:{available_minor:eligible?300:0,withdrawable_minor:eligible?300:0,pending_minor:eligible?200:0},NGN:{available_minor:0,withdrawable_minor:0,pending_minor:0}},requests:[]}:null,
    referrals:eligible?[{display_name:'Sample referral',level:1,qualified:true,created_at:'2026-12-01'}]:[],commissions:eligible?[{source_kind:'premium_direct',currency:'USD',amount_minor:500,status:'available',created_at:'2026-12-01'}]:[]};
  case '/api/platform/affiliate-payouts':return {minimums:{USD:400,NGN:500000},bank_verification_available:false,mode:'live',balances:{USD:{available_minor:300,withdrawable_minor:300,pending_minor:200,reserved_minor:0},NGN:{available_minor:0,withdrawable_minor:0,pending_minor:0,reserved_minor:0}},requests:[]};
  case '/api/platform/affiliate-payouts/banks':return {banks:[]};
- case '/api/platform/business':return {business:{}};
+ case '/api/platform/business':return url.searchParams.has('page')?require('../lib/public-information').page(url.searchParams.get('page'),{preview:true}):require('../lib/publishing-policy').disclosure();
  }
  if(p==='/api/platform/currencies'||p==='/api/platform/pricing')return studioFixture(p);
  if(p.startsWith('/api/music/track/'))return {track:recording};

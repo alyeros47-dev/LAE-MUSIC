@@ -13,3 +13,6 @@ node_modules
 
 # Private paid-acceptance journals/audio; never commit recordings or credentials.
 paid-results/
+
+# Desktop/mobile inspection screenshots are uploaded as CI artifacts.
+artifacts/creator-redesign/
