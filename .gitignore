@@ -16,3 +16,5 @@ paid-results/
 
 # Desktop/mobile inspection screenshots are uploaded as CI artifacts.
 artifacts/creator-redesign/
+
+/artifacts/studio-interface/
