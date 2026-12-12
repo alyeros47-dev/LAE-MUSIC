@@ -80,7 +80,7 @@ const { launchBrowser } = require("./browser-engine.cjs");
         .getByRole("button", { name: "Upload & publish", exact: true })
         .click();
       await page
-        .getByRole("heading", { name: "Your music catalog", exact: true })
+        .getByRole("heading", { name: "Published songs & uploads", exact: true })
         .waitFor();
       await page.getByText(title, { exact: true }).waitFor();
       await page

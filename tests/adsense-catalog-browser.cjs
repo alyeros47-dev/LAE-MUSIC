@@ -1,0 +1,23 @@
+'use strict';
+const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs');
+const {runtime}=require('./runtime.cjs'),{PublicPool,artist,track}=require('./public-catalog-fixture.cjs'),{launchBrowser}=require('./browser-engine.cjs');
+(async()=>{const app=await runtime({pool:new PublicPool()}),browser=await launchBrowser();const server=http.createServer(async(req,res)=>{const r=await app.request(req.url);res.writeHead(r.status,r.headers);res.end(r.body);});await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+ try{for(const width of [393,1440]){
+ const nojs=await browser.newContext({viewport:{width,height:1000},javaScriptEnabled:false}),plain=await nojs.newPage();
+ for(const path of ['/','/discover','/artists','/discover?track='+track.id,'/artists?id='+artist.id,'/creator-agreement']){await plain.goto(origin+path);assert(await plain.locator('#page h1').isVisible());assert((await plain.locator('#page').innerText()).length>50);assert(await plain.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}
+ assert.equal((await plain.goto(origin+'/discover?track=702')).status(),404);await nojs.close();
+ const context=await browser.newContext({viewport:{width,height:1000}}),page=await context.newPage(),errors=[],writes=[],csp=[];
+ await context.addInitScript(()=>{localStorage.setItem('lae_listening_preferences_v1',JSON.stringify({version:1,selections:[]}));document.addEventListener('securitypolicyviolation',e=>window.__csp=(window.__csp||[]).concat(e.violatedDirective));});page.on('pageerror',e=>errors.push(e.message));
+ await context.route('**/api/**',async route=>{const req=route.request(),p=new URL(req.url()).pathname,send=x=>route.fulfill({json:x});if(req.method()!=='GET'){writes.push(p);return route.abort();}
+ if(['/api/platform/public-page','/api/platform/business','/api/platform/currencies','/api/platform/pricing','/api/artist/agreement'].includes(p))return route.continue();
+ if(p==='/api/platform/session')return send({artist:null,listener:null,admin:false});if(p==='/api/platform/capabilities')return send({});
+ if(p==='/api/platform/discover')return send({tracks:[track],artists:[],genres:[],next_cursor:null});if(p==='/api/platform/editorial')return send({promotions:[],featured_tracks:[],featured_artists:[]});
+ if(p==='/api/music/artists')return send({artists:[{...artist,track_count:1,plays:0}]});if(p==='/api/music/artist')return send({artist,tracks:[track]});if(p==='/api/platform/artist-profile')return send({artist});if(p==='/api/music/track/'+track.id)return send({track});if(p==='/api/listener/song-engagement')return send({likes:0,liked:false});if(p==='/api/listener/comments')return send({comments:[]});return send({});
+ });
+ await page.goto(origin+'/discover?track='+track.id);await page.locator('#detail-play').waitFor();await page.waitForFunction(id=>document.querySelector('link[rel=canonical]')?.href.endsWith('/discover?track='+id),track.id);assert((await page.title()).includes(track.title));assert((await page.locator('meta[name=description]').getAttribute('content')).includes('artist-supplied'));assert.equal(await page.evaluate(()=>window.injected),undefined);assert.equal(await page.locator('#audio').count(),1);
+ await page.locator('#page a[href="/artists?id='+artist.id+'"]').first().click();await page.getByRole('heading',{name:artist.display_name,exact:true}).waitFor();assert((await page.locator('#page').innerText()).includes('Published music by '+artist.display_name+'.'));await page.waitForFunction(id=>document.querySelector('link[rel=canonical]')?.href.endsWith('/artists?id='+id),artist.id);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await page.locator('#page a[href="/discover?track='+track.id+'"]').first().click();await page.locator('#detail-play').waitFor();await page.waitForFunction(id=>document.querySelector('link[rel=canonical]')?.href.endsWith('/discover?track='+id),track.id);
+ assert.equal(await page.locator('#page input[type=password]').count(),0);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(await page.evaluate(()=>window.__csp||[]),[]);assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);
+ fs.mkdirSync('artifacts',{recursive:true});await page.screenshot({path:'artifacts/adsense-catalog-'+width+'.png',fullPage:true});await context.close();console.log('PASS public catalog at '+width+': no-JS content, true 404, escaped creator text, retained song/artist metadata through navigation, responsive cards, preserved player, no writes or ad traffic.');
+ }}finally{await browser.close();await new Promise(r=>server.close(r));}
+})().catch(e=>{console.error(e);process.exitCode=1;});

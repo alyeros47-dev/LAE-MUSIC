@@ -34,6 +34,7 @@ const AxeBuilder=require('@axe-core/playwright').default;
    if(p==='/api/affiliate/earnings')return send({totals:[],history:[]});
    if(p==='/api/affiliate/product-links')return send({links:{}});
    if(p==='/api/platform/partners/pending-purchases')return send({purchases:[]});
+   if(p==='/api/platform/dashboard/affiliate')return send(require('./affiliate-dashboard-fixture.cjs').fixture());
    if(p==='/api/platform/partners/eligibility')return send({eligible:true,registered:true,qualified:true,activation_needed:false,qualifying_purchase:{expires_at:'2099-01-01'}});
    if(p==='/api/platform/partners-overview')return send({monthly:[]});
    if(p==='/api/platform/affiliate-premium')return send({commissions:[],notice:'Verified records only.'});
@@ -48,7 +49,7 @@ const AxeBuilder=require('@axe-core/playwright').default;
    if(p==='/api/music/upload/start'){const resumed=uploadReserved;uploadReserved=true;return send({id:'upload-fixture-1',resumed,audio_already_stored:resumed});}
    if(p==='/api/music/upload/file'){if(failNextAudioPut&&new URL(request.url()).searchParams.get('kind')==='cover'){failNextAudioPut=false;return route.abort('failed');}return send({saved:true});}
    if(p==='/api/music/upload/finish')return send({published:true});
-   if(p==='/api/platform/artist-overview')return send({tracks:[],stats:{published:0,plays:0,followers:0}});
+   if(p==='/api/platform/creator-summary')return send({currencies:[{currency:'USD',earned_minor:0,available_minor:0},{currency:'NGN',earned_minor:0,available_minor:0}]});if(p==='/api/platform/artist-overview')return send({tracks:[],stats:{published:0,plays:0,followers:0}});
    if(p==='/api/music/sonic/create'){createdTask=true;assert.equal(data.creationMode,'own');assert.equal(data.rightsConfirmed,true);assert(request.headers()['idempotency-key']);return send({task_id:'browser_gospel_task_123',status:'pending'});}
    if(p==='/api/music/sonic/status')return send({task_id:'browser_gospel_task_123',status:'succeeded',songs:[{clip_id:'browser_gospel_clip_123',title:'My original prayer',audio_url:origin+'/mock.mp3'}]});
    if(p==='/api/music/sonic/upload-code')return send({uploadCode:'A'.repeat(36),title:'My original prayer'});
@@ -79,7 +80,7 @@ const AxeBuilder=require('@axe-core/playwright').default;
   assert.equal(await page.evaluate(()=>localStorage.getItem('lae_last_generation:7')),'browser_gospel_task_123');
   await page.getByRole('button',{name:'Prepare a new generation',exact:true}).click();
   await page.waitForURL(/create=new/);await page.getByLabel('Creation method').waitFor();assert(await page.locator('#generation-result').isHidden());
-  await page.getByRole('button',{name:'Check progress & previews',exact:true}).click();await page.getByLabel('Upload code for My original prayer',{exact:true}).waitFor();
+  if(!await page.getByRole('button',{name:'Check progress & previews',exact:true}).isVisible())await page.locator('details.studio-history>summary').click();await page.getByRole('button',{name:'Check progress & previews',exact:true}).click();await page.getByLabel('Upload code for My original prayer',{exact:true}).waitFor();
   assert.equal(new URL(page.url()).searchParams.has('create'),false);await page.reload();await page.getByLabel('Upload code for My original prayer',{exact:true}).waitFor();
   assert.equal(calls.filter(c=>c.p==='/api/music/sonic/create').length,createdBeforeRefresh);
   await page.getByRole('link',{name:'Upload this song ↗',exact:true}).click();
@@ -108,7 +109,7 @@ const AxeBuilder=require('@axe-core/playwright').default;
     assert.equal((await page.getByLabel('Generated-song upload code',{exact:true}).inputValue()).toUpperCase(),'A'.repeat(36));
     await page.getByRole('button',{name:'Upload & publish',exact:true}).click();
    }
-   await page.getByRole('heading',{name:'Your music catalog',exact:true}).waitFor();
+   await page.getByRole('heading',{name:'Published songs & uploads',exact:true}).waitFor();
    assert.equal(calls.filter(c=>c.p==='/api/music/sonic/create').length,generationsBeforeUpload);
    assert.equal(calls.filter(c=>c.p==='/api/music/upload/start').at(-1).data.uploadCode,'A'.repeat(36));
    await page.goto(origin+'/workspace?tab=upload');await page.locator('#upload-form').waitFor();
@@ -128,11 +129,11 @@ const AxeBuilder=require('@axe-core/playwright').default;
   const axe=await new AxeBuilder({page}).analyze();assert.deepEqual(axe.violations.map(v=>({id:v.id,impact:v.impact})),[]);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(errors,[]);
   assert(await page.locator('#studio-voice').isHidden());assert.equal(await page.locator('#lyrics-studio-form option[value=custom]').count(),0);assert(await page.locator('[data-studio-custom-direction]').isHidden());
   unavailable=true;await page.reload();await page.getByLabel('Creation method').waitFor({state:'attached'});assert(await page.locator('[data-ai-creation]').isHidden());assert(await page.locator('.music-studio-panel').isHidden());assert(await page.getByLabel('Creation method').isHidden());
-  await page.goto(origin+'/workspace?tab=plans');await page.getByRole('heading',{name:'Your music. Your pace.',exact:true}).waitFor();assert.equal(await page.locator('[data-plan]:visible').count(),3);assert.equal(await page.getByRole('button',{name:/Checkout unavailable|Save unpaid purchase/}).count(),0);
+  await page.goto(origin+'/workspace?tab=plans');await page.getByRole('heading',{name:'Artist packages',exact:true}).waitFor();assert.equal(await page.locator('[data-plan]:visible').count(),3);assert.equal(await page.getByRole('button',{name:/Checkout unavailable|Save unpaid purchase/}).count(),0);
   await page.goto(origin+'/partners?tab=finance&records=historical');await page.getByRole('heading',{name:'Your ledger',exact:true}).waitFor();assert(await page.locator('#withdraw-form').isHidden());
   await page.goto(origin+'/workspace?tab=upload');await page.locator('#upload-form').waitFor({state:'attached'});assert(await page.locator('#upload-form').isVisible());assert(await page.locator('#upload-form [name=audio]').isVisible());assert(await page.locator('#upload-form [name=cover]').isVisible());assert(await page.getByRole('button',{name:'Upload & publish',exact:true}).isDisabled());
   await page.goto(origin+'/premium');await page.getByRole('heading',{name:'Your music stays yours.',exact:true}).waitFor();assert.equal(await page.locator('[data-premium-plan]:visible').count(),0);assert.equal(await page.locator('[data-feature=offline_save]:visible').count(),0);
-  await page.goto(origin+'/partners');await page.getByRole('heading',{name:'Your referral links and earnings',exact:true}).waitFor();assert.equal(await page.getByRole('link',{name:'Test referrals with demo payments',exact:true}).count(),0);await page.goto(origin+'/referral-demo');await page.getByRole('heading',{name:'New commission allocations await approval.',exact:true}).waitFor();
+  await page.goto(origin+'/partners');await page.getByRole('heading',{name:'Affiliate Dashboard',exact:true}).waitFor();assert.equal(await page.getByRole('link',{name:'Test referrals with demo payments',exact:true}).count(),0);await page.goto(origin+'/referral-demo');await page.getByRole('heading',{name:'New commission allocations await approval.',exact:true}).waitFor();
   assert.equal(await page.locator('#partner-demo-result,#partner-practice-form').count(),0);
   const demoAxe=await new AxeBuilder({page}).analyze();assert.deepEqual(demoAxe.violations.map(v=>v.id),[]);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   assert.equal(await page.getByRole('link',{name:'Open saved direct-sale examples',exact:true}).count(),0);assert.deepEqual(errors,[]);

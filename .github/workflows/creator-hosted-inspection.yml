@@ -1,0 +1,90 @@
+name: Hosted creator inspection verification
+on:
+  push:
+    branches: [redesign/creator-dashboard-inspection]
+    paths: [.github/workflows/creator-hosted-inspection.yml]
+permissions:
+  contents: read
+jobs:
+  hosted:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Verify the live isolated preview and capture screenshots
+        env:
+          INSPECTION_URL: https://lae-music-dashboard-inspection.onrender.com
+          EXPECTED_SOURCE: 69cdf68586c854c2c013797c855c39cdde01b68a
+        run: |
+          node <<'JS'
+          const assert=require('node:assert/strict'),fs=require('node:fs');
+          const {chromium}=require('playwright');
+          (async()=>{
+            const origin=process.env.INSPECTION_URL;
+            const health=await(await fetch(origin+'/health')).json();
+            assert.equal(health.source_commit,process.env.EXPECTED_SOURCE);
+            assert.equal(health.inspection_only,true);
+            assert.equal(health.paid_calls_possible,false);
+            assert.equal(health.database_connected,false);
+            assert.equal((await fetch(origin+'/api/platform/purchases',{method:'POST'})).status,405);
+            fs.mkdirSync('artifacts/hosted-creator',{recursive:true});
+            const browser=await chromium.launch();
+            try{
+              for(const width of [393,1440]){
+                const context=await browser.newContext({viewport:{width,height:1000},reducedMotion:'reduce',permissions:['clipboard-read','clipboard-write']});
+                const page=await context.newPage(),errors=[],failed=[],external=[];
+                page.on('pageerror',e=>errors.push(e.message));
+                page.on('response',r=>{if(r.status()>=400&&!r.url().includes('/api/platform/public-page'))failed.push([r.status(),r.url()]);});
+                await context.route('**/*',route=>{
+                  const url=new URL(route.request().url());
+                  if(url.origin===origin||['data:','blob:'].includes(url.protocol))return route.continue();
+                  external.push(url.origin+url.pathname);return route.abort();
+                });
+                const ready=async()=>{await page.locator('.skeleton-page').waitFor({state:'detached'});assert(!/This page is taking a moment|\bNaN\b|\bundefined\b/.test(await page.locator('#page').innerText()));assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));};
+                await page.goto(origin+'/inspection?role=artist');await page.locator('.dashboard-stats').waitFor();
+                assert.equal(await page.locator('.dashboard-stat').count(),4);
+                assert.equal(await page.locator('.creator-nav a').count(),8);
+                assert.equal(await page.locator('#header-signin').getAttribute('href'),'/workspace');
+                await ready();await page.screenshot({path:'artifacts/hosted-creator/creator-'+width+'.png',fullPage:true});
+                for(const section of ['music','analytics','earnings','affiliate','growth','subscription','settings','overview']){
+                  await page.goto(origin+'/workspace?tab='+section);await ready();
+                }
+                await page.getByRole('link',{name:'Upload Music',exact:true}).click();await page.locator('#upload-form').waitFor();
+                await page.locator('.dashboard-actions a[aria-label="Notification centre"]').click();await page.getByRole('heading',{name:'Notification centre',exact:true}).waitFor();
+                await page.locator('.dashboard-actions a[aria-label="Account Settings"]').click();await page.locator('#profile-form').waitFor();
+                await page.getByRole('link',{name:'Create Music',exact:true}).click();await page.locator('#lyrics-studio-form').waitFor();
+                for(const persona of ['affiliate','inactive-affiliate','paused-affiliate']){
+                  await page.goto(origin+'/inspection?role='+persona);await page.goto(origin+'/workspace?tab=affiliate');await page.locator('#affiliate-copy').waitFor();await ready();
+                  await page.locator('#affiliate-copy').click();await page.getByText('Referral link copied.',{exact:true}).waitFor();
+                  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),origin+'/join?ref=7');
+                  await page.evaluate(()=>Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.__share=data;}}));
+                  await page.locator('#affiliate-share').click();await page.waitForFunction(()=>window.__share);assert.equal(await page.evaluate(()=>window.__share.url),origin+'/join?ref=7');
+                  if(persona==='affiliate')await page.screenshot({path:'artifacts/hosted-creator/affiliate-'+width+'.png',fullPage:true});
+                }
+                for(const persona of ['listener','premium','listener-affiliate']){
+                  await page.goto(origin+'/inspection?role='+persona);await page.getByRole('heading',{name:'My Music',exact:true}).waitFor();await ready();
+                  assert.equal(await page.locator('#header-signin').getAttribute('href'),'/library');
+                  await page.locator('.listener-nav a').filter({hasText:'Affiliate Dashboard'}).click();await page.locator('.affiliate-link-panel').waitFor();await ready();
+                  await page.locator('.listener-nav a').filter({hasText:'Account Settings'}).click();await page.locator('#listener-profile-form').waitFor();await ready();
+                }
+                await page.goto(origin+'/inspection?role=visitor');await ready();assert.equal(await page.locator('#header-signin').getAttribute('href'),'/join');
+                for(const path of ['/about','/how-it-works','/publishing-policy','/faq','/privacy','/terms','/contact']){
+                  await page.goto(origin+path);await page.locator('#page h1').waitFor();await ready();assert(!(await page.locator('#page').innerText()).includes('Information unavailable'));
+                }
+                assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);assert.deepEqual(external,[]);
+                await context.close();console.log('PASS hosted '+width+': eight creator sections, primary actions, notifications, settings, visitor/listener/Premium/affiliate personas, copy/share, Help/legal links, no overflow, no failed or external requests.');
+              }
+            }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hosted-creator-desktop-mobile
+          path: artifacts/hosted-creator

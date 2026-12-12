@@ -18,7 +18,7 @@ try{for(const width of [390,1440]){
  if(path==='/api/plans')return send({plans:require('../lib/publishing-policy').packages()});
  if(path==='/api/artist/agreement')return send(a);
  if(path==='/api/artist/subscription')return send({artist_features_active:false,expired:true,plan:'starter',uploads_used:1,upload_limit:6,subscription:{expires_at:'2025-01-01'}});
- if(path==='/api/platform/artist-overview')return send({stats:{published:1,plays:42,followers:3},tracks:[]});
+ if(path==='/api/platform/creator-summary')return send({currencies:[{currency:'USD',earned_minor:0,available_minor:0},{currency:'NGN',earned_minor:0,available_minor:0}]});if(path==='/api/platform/artist-overview')return send({stats:{published:1,plays:42,followers:3},tracks:[]});
  if(path==='/api/platform/membership')return send({status:'expired',active_subscription:null,history,available_royalties_usd_minor:2000,agreement:a,acceptance:accepted?{id:1,version:a.version,accepted_at:'2026-11-05T00:00:00Z'}:null,notice:'Published songs remain available and eligible royalties continue. Renew for new generation and publishing.'});
  return send({});
  });
@@ -27,7 +27,7 @@ try{for(const width of [390,1440]){
  await page.locator('#creator-agreement-form input[type=checkbox]').check();await page.getByRole('button',{name:'Accept agreement',exact:true}).click();await page.getByRole('heading',{name:'Agreement accepted',exact:true}).waitFor();assert.equal(renewals,0);
  const consent=page.locator('#royalty-renewal-form [name=deduction_consent]');await consent.check();await page.locator('#royalty-renewal-form select').selectOption('growth');assert.equal(await consent.isChecked(),false);assert.match(await page.locator('#royalty-renewal-consent').innerText(),/10.00/);await consent.check();await page.getByRole('button',{name:'Confirm one-time royalty renewal'}).click();await page.getByText(/Scheduled renewal:/).waitFor();assert.equal(renewals,1);
  await page.reload();await page.getByRole('heading',{name:'Your artist membership',exact:true}).waitFor();assert.equal(renewals,1);assert.equal(await consent.isChecked(),false);
- await page.goto(origin+'/workspace');await page.getByRole('heading',{name:/Make your next move/}).waitFor();assert(await page.getByRole('link',{name:'Membership & renewal'}).isVisible());
+ await page.goto(origin+'/workspace');await page.getByRole('heading',{name:/Creator Dashboard/}).waitFor();assert.equal(await page.locator('.creator-nav a').count(),8);await page.goto(origin+'/workspace?tab=subscription');await page.getByRole('heading',{name:'Your artist membership',exact:true}).waitFor();
  await page.goto(origin+'/studio');await page.getByRole('heading',{name:'Choose a paid artist package.',exact:true}).waitFor();assert.equal(await page.locator('#studio-form').count(),0);
  await page.goto(origin+'/creator-agreement');await page.getByRole('heading',{name:'Music Creator Agreement.',exact:true}).waitFor();assert.equal(await page.locator('#page input[type=checkbox]').count(),0);assert.deepEqual(errors,[]);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert(!calls.some(c=>/sonic|lyrics-generate|voice\/train/.test(c.path)));
  console.log('Membership status, explicit agreement, exact royalty consent, expiry/dashboard, no automatic charge: passed at '+width);await context.close();

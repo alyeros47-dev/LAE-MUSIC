@@ -20,7 +20,7 @@ const {runtime}=require('./runtime.cjs'),{launchBrowser}=require('./browser-engi
    if(p==='/api/artist/studio-history')return send({generations:[]});
    if(p==='/api/generation/history')return send({records:[]});
    if(p==='/api/voice/profile')return send({status:'missing',hasVoice:false});
-   if(p==='/api/platform/artist-overview')return send({tracks:[],activity:[],stats:{published:0,plays:0,followers:0}});
+   if(p==='/api/platform/creator-summary')return send({currencies:[{currency:'USD',earned_minor:0,available_minor:0},{currency:'NGN',earned_minor:0,available_minor:0}]});if(p==='/api/platform/artist-overview')return send({tracks:[],activity:[],stats:{published:0,plays:0,followers:0}});
    if(p==='/api/music/status')return send({uploadsEnabled:true});
    if(p==='/api/platform/social/providers')return send({providers:[]});
    if(p==='/api/platform/listening-ad')return send({ad:null});
@@ -45,7 +45,7 @@ const {runtime}=require('./runtime.cjs'),{launchBrowser}=require('./browser-engi
   assert.equal(await page.locator('[name=uploadCode]').evaluate(el=>el.required),false);
   await page.locator('[name=title]').fill('Eligible owner recording');await page.locator('[name=genre]').fill('Gospel Praise');
   await page.locator('[name=audio]').setInputFiles({name:'owner-original.mp3',mimeType:'audio/mpeg',buffer:Buffer.concat([Buffer.from('ID3'),Buffer.alloc(2045)])});
-  await page.locator('[name=rights]').check();await page.getByRole('button',{name:'Upload & publish',exact:true}).click();await page.waitForURL(/tab=catalog/);await page.getByRole('heading',{name:'Your music catalog',exact:true}).waitFor();
+  await page.locator('[name=rights]').check();await page.getByRole('button',{name:'Upload & publish',exact:true}).click();await page.waitForURL(/tab=music/);await page.getByRole('heading',{name:'Published songs & uploads',exact:true}).waitFor();
   assert.equal(uploadStart.uploadCode,'');assert.equal(uploadStart.rightsConfirmed,true);assert.equal(Object.hasOwn(uploadStart,'owner_unlimited'),false);
   actor='promotion';await visit('/workspace?tab=upload');await page.locator('#upload-form').waitFor();
   assert.equal(await page.locator('[name=uploadCode]').evaluate(el=>el.required),true);assert(await page.getByRole('button',{name:'Upload & publish',exact:true}).isDisabled());
@@ -59,7 +59,7 @@ const {runtime}=require('./runtime.cjs'),{launchBrowser}=require('./browser-engi
   assert.equal(new URL(page.url()).searchParams.get('ref'),'9');
   await page.locator('#auth-form [name=name]').fill('New promotional artist');await page.locator('#auth-form [name=email]').fill('new@launch.invalid');await page.locator('#auth-form [name=country]').fill('Nigeria');
   await page.locator('#auth-form [name=password]').fill('LaunchBrowserFixture123');await page.locator('#auth-form [name=confirmPassword]').fill('LaunchBrowserFixture123');
-  await page.getByRole('button',{name:'Create free account ↗',exact:true}).click();await page.waitForURL(/\/workspace/);await page.getByRole('heading',{name:'Room for your next release.',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Create free account ↗',exact:true}).click();await page.waitForURL(/\/workspace/);await page.getByRole('heading',{name:'Creator Dashboard',exact:true}).waitFor();
   actor='anonymous';open=false;await visit('/join?role=artist&mode=register');await page.getByRole('heading',{name:'Choose your artist package.',exact:true}).waitFor();
   assert.equal(await page.getByRole('link',{name:'Try one free generation',exact:true}).count(),0);
   assert.deepEqual(errors,[]);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await context.close();

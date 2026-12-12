@@ -19,7 +19,9 @@ export function rememberReferral(url,storage,now=Date.now()){
  if(url.pathname==='/premium'&&listeners.has(plan)||url.searchParams.get('return')==='premium'&&listeners.has(plan))Object.assign(saved,{kind:'listener',plan,product:null});
  try{storage.setItem(KEY,JSON.stringify(saved));}catch{}
  const path=url.pathname,auth=path==='/join';
- const relevant=path==='/external-upload-packages'||auth||['/start','/get-started','/premium'].includes(path)||path==='/account'&&url.searchParams.get('tab')==='roles'||path==='/workspace'&&url.searchParams.get('tab')==='plans';
+ const creatorPlans=path==='/workspace'&&(url.searchParams.get('tab')==='plans'||url.searchParams.get('tab')==='subscription'&&url.searchParams.get('view')==='packages');
+ const creatorRoles=path==='/workspace'&&url.searchParams.get('tab')==='settings'&&url.searchParams.get('view')==='roles';
+ const relevant=path==='/external-upload-packages'||auth||['/start','/get-started','/premium'].includes(path)||path==='/account'&&url.searchParams.get('tab')==='roles'||creatorPlans||creatorRoles;
  if(!relevant||url.searchParams.has('payment')||url.searchParams.has('checkout')||url.searchParams.get('return')==='bank-payment')return;
  if(!url.searchParams.has('ref'))url.searchParams.set('ref',saved.ref);
  if(url.searchParams.has('compare'))return;

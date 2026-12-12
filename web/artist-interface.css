@@ -1,0 +1,26 @@
+.compact-artist-page{width:100%;max-width:560px;margin:0 auto;min-width:0}
+.compact-artist-page h1{font-size:clamp(1.5rem,3vw,1.9rem);line-height:1.25;letter-spacing:-.035em;margin:12px 0 24px}
+.artist-back{font-size:12px;color:var(--muted);text-decoration:none;display:inline-flex;align-items:center;min-height:32px}
+.compact-artist-page form{display:grid;gap:16px}
+.compact-artist-page label{display:grid;gap:7px;font-size:13px;margin:0}
+.compact-artist-page input:not([type=checkbox]),.compact-artist-page textarea{width:100%;min-width:0;max-width:100%;background:#101216;border:1px solid #363b45;border-radius:8px;padding:11px 12px;font-size:14px}
+.compact-artist-page textarea{resize:vertical;line-height:1.6}
+.compact-artist-page input[type=file]{font-size:12px;padding:10px}
+.compact-artist-page small{font-size:11px;color:var(--muted);line-height:1.5}
+.compact-artist-page form>small{margin-top:-12px}
+.compact-artist-page .button{justify-self:start;min-height:44px;padding:11px 20px}
+.artist-photo-control{display:grid;justify-items:center;gap:8px;margin:0 0 8px}
+.compact-artist-avatar{display:block;width:112px;height:112px;border-radius:50%;object-fit:cover;border:1px solid var(--line);background:#101216}
+.artist-photo-control .artist-photo-action{display:flex;align-items:center;gap:7px;color:var(--lime);cursor:pointer;min-height:36px;font-size:12px}
+.artist-photo-action svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.5;fill:none}
+.artist-photo-control:focus-within .artist-photo-action{outline:2px solid var(--lime);outline-offset:3px;border-radius:4px}
+.compact-artist-page .check{display:flex;align-items:flex-start;gap:10px;line-height:1.6}
+.compact-artist-page .check input{flex:none;margin-top:4px}
+.compact-artist-page .form-status,.artist-form-status{font-size:12px;line-height:1.6;overflow-wrap:anywhere;margin:0;color:var(--muted)}
+.compact-artist-page :is(.form-status,.artist-form-status):empty{display:none}
+.compact-upload-help{border-top:1px solid var(--line);margin-top:22px;padding-top:12px;font-size:12px;line-height:1.7;color:var(--muted)}
+.compact-upload-help summary{min-height:36px;cursor:pointer;color:var(--text)}
+.compact-upload-help p{margin:10px 0}
+@media(max-width:700px){.compact-artist-page h1{font-size:1.55rem;margin-bottom:20px}.compact-artist-page input:not([type=file]),.compact-artist-page textarea{font-size:16px}.compact-artist-page .button{width:100%;justify-self:stretch}.compact-artist-page form{gap:14px}.compact-artist-avatar{width:104px;height:104px}}
+/* Keep the accessible native picker clipped; normal field widths must not enlarge it. */
+.compact-artist-page .artist-photo-control input.sr-only{width:1px;height:1px;min-width:0;max-width:1px;padding:0;border:0}
