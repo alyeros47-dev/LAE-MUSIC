@@ -2245,3 +2245,8 @@ h1,h2,h3,.eyebrow,.panel p{overflow-wrap:anywhere}.page-heading>div{min-width:0}
 
 .announcement-message{white-space:pre-wrap;overflow-wrap:anywhere}
 .affiliate-paused a[href*="role=partner"]{display:none!important}
+
+/* Let long catalogue titles shrink inside their existing flex cards. */
+.song-details>div{min-width:0;flex:1}
+.song-details>.icon-button{flex-shrink:0}
+.song-artist{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

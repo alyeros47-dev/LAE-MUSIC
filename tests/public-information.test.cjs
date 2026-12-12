@@ -7,7 +7,7 @@ test('all public information is in the first HTML response without login, cookie
  const app=await runtime(),titles=new Set();
  for(const path of publicInfo.PATHS){
   const r=await app.request(path);assert.equal(r.status,200,path);assert.match(r.headers['content-type'],/^text\/html/);assert.equal(r.headers['set-cookie'],undefined);assert.equal(r.headers['x-robots-tag'],undefined);
-  const page=script(r.text,'public-information-data');assert.equal(page.canonical,publicInfo.ORIGIN+path);assert.match(r.text,/<meta name="robots" content="index,follow">/);assert(r.text.includes('<title>'+page.title.replace(/&/g,'&amp;')+'</title>'));
+  const page=script(r.text,path==='/'?'public-catalog-data':'public-information-data');assert.equal(page.canonical,publicInfo.ORIGIN+path);assert.match(r.text,/<meta name="robots" content="index,follow">/);assert(r.text.includes('<title>'+page.title.replace(/&/g,'&amp;')+'</title>'));
   titles.add(page.title);if(path!=='/'){const visible=htmlWithoutScripts(r.text);assert.match(visible,/<h1>[^<]+<\/h1>/);assert(visible.includes('/affiliate-program'));assert(visible.includes('/how-it-works'));assert(visible.includes(page.html),'SSR keeps literal prices and complete public copy');assert(!/(NaN|undefined)/.test(visible));}
   const head=await app.request(path,{method:'HEAD'});assert.equal(head.status,200);assert.equal(head.body.length,0);
  }
@@ -34,7 +34,7 @@ test('canonical aliases and tracking query strings do not create duplicate infor
 test('robots, sitemap and noindex rules cover canonical public pages without blocking required public rendering',async()=>{
  const app=await runtime(),sitemap=await app.request('/sitemap.xml'),robots=await app.request('/robots.txt');
  assert.equal(sitemap.status,200);assert.match(sitemap.headers['content-type'],/^application\/xml/);assert.match(robots.text,/Sitemap: https:\/\/lae-music.com\/sitemap.xml/);assert(!/Disallow: \/web\/|Disallow: \/api\/\s/.test(robots.text));
- const urls=[...sitemap.text.matchAll(/<loc>([^<]+)<\/loc>/g)].map(x=>x[1]);assert.deepEqual(urls,publicInfo.PATHS.map(p=>publicInfo.ORIGIN+p));assert(!/partners|workspace|ref=|business<|about-us/.test(sitemap.text));
+ const urls=[...sitemap.text.matchAll(/<loc>([^<]+)<\/loc>/g)].map(x=>x[1]);assert.deepEqual(urls,[...publicInfo.PATHS,'/discover','/artists'].map(p=>publicInfo.ORIGIN+p));assert(!/partners|workspace|ref=|business<|about-us/.test(sitemap.text));
  for(const path of ['/account','/workspace','/studio','/partners','/pay','/admin/console'])assert.match((await app.request(path)).headers['x-robots-tag'],/noindex/);
  for(const path of ['/discover','/artists','/listen','/music','/music.html','/creator-agreement'])assert.equal((await app.request(path)).headers['x-robots-tag'],undefined,path);
  assert.equal((await app.request('/api/platform/business')).headers['x-robots-tag'],'noindex');assert.equal((await app.request('/api/platform/business?page=%2Faffiliate-program')).json().canonical,publicInfo.ORIGIN+'/affiliate-program');assert.equal((await app.request('/api/platform/business?page=%2Faccount')).status,404);

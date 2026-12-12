@@ -6,7 +6,7 @@ import {guestBankCheckoutPage} from './guest-bank-checkout.js';
 import {openBankPayment,bankHistory,adminBankPayments} from './manual-bank-payments.js';
 import {membershipPage,creatorAgreementPage} from './artist-membership.js';
 import {affiliateEntry} from './affiliate-access.js';
-import {businessPage,publicContentPaths,syncPublicMetadata,hasInitialPublicInformation,clearPublicMetadata} from './business.js';
+import {businessPage,publicContentPaths,syncPublicMetadata,hasInitialPublicInformation,clearPublicMetadata,hasInitialPublicCatalog} from './business.js';
 import {mountDescriptionStudio,ownerDescriptionStudio} from './description-studio.js';
 import {referralDemoPage,referralDemoReport} from './referral-demo.js';
 import {artistPackageEntry,artistPackageLink,artistPackagesPage,artistPackageLabel,artistPackageBenefits} from './artist-packages.js';
@@ -135,7 +135,7 @@ async function artists(view, url) {
   const id = url.searchParams.get('id');
   if (id) {
     const [x, profile] = await Promise.all([api('/api/music/artist?id=' + encodeURIComponent(id)), api('/api/platform/artist-profile?id=' + encodeURIComponent(id))]);
-    if (!view.set(`<section class="profile-hero">${image('/api/artist/photo?id=' + id, '', x.artist.display_name)}<div><span class="eyebrow">INDEPENDENT VOICE</span><h1>${e(x.artist.display_name)}</h1><p>${e(profile.artist.bio || 'Original music. A story worth following.')}</p><div class="row-actions"><button class="button" id="artist-play">▶ Play music</button><button class="button secondary" id="artist-follow">Follow artist</button><button class="button secondary" id="artist-share">Share profile</button></div></div></section><div class="section-heading"><h2>The discography</h2><span class="muted">${x.tracks.length} songs</span></div>${songCards(x.tracks)}`)) return;
+    if (!view.set(`<section class="profile-hero">${image('/api/artist/photo?id=' + id, '', x.artist.display_name)}<div><span class="eyebrow">INDEPENDENT VOICE</span><h1>${e(x.artist.display_name)}</h1><p>${e(profile.artist.bio || 'Published music by '+x.artist.display_name+'.')}</p><div class="row-actions"><button class="button" id="artist-play">▶ Play music</button><button class="button secondary" id="artist-follow">Follow artist</button><button class="button secondary" id="artist-share">Share profile</button></div></div></section><div class="section-heading"><h2>The discography</h2><span class="muted">${x.tracks.length} songs</span></div>${songCards(x.tracks)}`)) return;
     bindSongs($('page'), x.tracks); $('artist-play').disabled = !x.tracks.length; $('artist-play').onclick = () => player.setTracks(x.tracks);
     $('artist-share').onclick=async()=>{const data={title:x.artist.display_name+' on LAE-MUSIC',url:new URL('/artists?id='+encodeURIComponent(id),location.origin).href};try{if(navigator.share)await navigator.share(data);else{await navigator.clipboard.writeText(data.url);toast('Profile link copied');}}catch(err){if(err.name!=='AbortError')actionDialog('<h2>Share artist profile</h2><input readonly value="'+e(data.url)+'" aria-label="Artist profile link">');}};
     let followed = false; if (session.listener) { try { const f = await api('/api/listener/favorites'); if (!view.active()) return; followed = f.artists.some(a => String(a.id) === id); $('artist-follow').textContent = followed ? 'Following ✓' : 'Follow artist'; } catch {} }
@@ -649,7 +649,7 @@ async function route(focus=false){
     if(view.active()&&focus){window.scrollTo({top:0,behavior:'instant'});$('page').focus({preventScroll:true});}return;
   }
   void syncPublicMetadata(url,{api,active:view.active}).catch(()=>{});
-  view.set('<div class="skeleton-page" aria-label="Loading page"><div></div><div></div></div>');
+  if(!hasInitialPublicCatalog(url))view.set('<div class="skeleton-page" aria-label="Loading page"><div></div><div></div></div>');
   if(url.pathname==='/listener/account')activeAuthRole='listener';
   if(url.pathname==='/account'&&['artist','listener'].includes(url.searchParams.get('role'))){activeAuthRole=url.searchParams.get('role');try{sessionStorage.setItem('lae_active_role',activeAuthRole);}catch{}}
   await refreshSession();if(!view.active())return;

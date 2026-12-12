@@ -1,8 +1,13 @@
 import {mountDeletion} from './account-deletion.js';
 // Shared public copy is rendered by the server from the approved platform rules.
 export const publicContentPaths=['/about','/about-us','/business','/how-it-works','/affiliate-program','/publishing-policy','/faq','/privacy','/privacy-policy','/terms','/terms-of-service','/contact','/contact-us','/delete-account'];
-const publicSearchPaths=[...publicContentPaths,'/','/index.html','/start','/get-started','/premium','/external-upload-packages'];
-let initial;
+const publicSearchPaths=[...publicContentPaths,'/','/index.html','/start','/get-started','/premium','/external-upload-packages','/creator-agreement'];
+let initial,catalogInitial;
+try{catalogInitial=JSON.parse(document.getElementById('public-catalog-data')?.textContent||'null');}catch{}
+if(catalogInitial)document.getElementById('public-catalog-data').dataset.request=location.pathname+location.search;
+const catalogPages=new Set(['/','/discover','/artists']);
+const catalogKey=url=>url.pathname+url.search;
+export const hasInitialPublicCatalog=url=>catalogPages.has(url.pathname)&&!!document.querySelector('#page [data-public-catalog]');
 const pages=new Map();
 try{initial=JSON.parse(document.getElementById('public-information-data')?.textContent||'null');}catch{}
 function setMeta(attribute,name,value){let node=document.head.querySelector(`meta[${attribute}="${name}"]`);if(!node){node=document.createElement('meta');node.setAttribute(attribute,name);document.head.append(node);}node.content=value;}
@@ -28,6 +33,7 @@ async function load(url,api){
 export const hasInitialPublicInformation=url=>initial?.requested_path===url.pathname;
 export const clearPublicMetadata=clear;
 export async function syncPublicMetadata(url,{api,active=()=>true}){
+ if(catalogPages.has(url.pathname)){const key=catalogKey(url);const data=catalogInitial&&document.getElementById('public-catalog-data')?.dataset.request===key?catalogInitial:await api('/api/platform/public-page?'+new URLSearchParams({path:key})).catch(()=>null);if(active()){if(data)apply(data);else{clear(url);setMeta('name','robots','noindex,follow');}}return;}
  if(!publicSearchPaths.includes(url.pathname)){clear(url);return;}
  const page=await load(url,api);if(active())apply(page);
 }
