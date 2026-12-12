@@ -21,7 +21,7 @@ const output=process.env.LAE_DASHBOARD_ARTIFACTS||'/tmp/lae-dashboard-screenshot
   for(const section of ['music','analytics','earnings','affiliate','growth','subscription','settings','overview']){
     if(width<700)await page.locator('[data-creator-menu]').click();
     await page.locator('.creator-nav a').filter({hasText:new RegExp('^'+({'music':'My Music','analytics':'Analytics','earnings':'Earnings & Withdrawals','affiliate':'Affiliate Dashboard','growth':'Artist Growth','subscription':'Subscription & Purchases','settings':'Account Settings','overview':'Overview'}[section])+'$')}).click();await check();
-    assert(await page.evaluate(()=>window.__inspectionAudio===document.querySelector('#audio')&&document.querySelector('#audio').src===window.__inspectionSource),'player remounted at '+section);
+    assert(await page.evaluate(()=>window.__inspectionAudio===document.querySelector('#audio')&&document.querySelector('#audio').src===window.__inspectionSource),'player remounted at '+section);if(section==='settings')await page.locator('.artist-back').click();
   }
   const details=['music&view=drafts','music&view=external','music&view=comments','music&view=upload','earnings&view=withdrawals','growth&view=opportunities','subscription&view=packages','subscription&view=purchases','settings&view=account','settings&view=security','settings&view=roles','settings&view=preferences','notifications'];
   for(const section of details){await page.goto(origin+'/workspace?tab='+section);await check();}

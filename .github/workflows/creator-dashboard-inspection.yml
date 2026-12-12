@@ -28,6 +28,7 @@ jobs:
       LAE_DB_TESTS: 'true'
       LAE_DASHBOARD_ARTIFACTS: artifacts/creator-redesign
       LAE_STUDIO_ARTIFACTS: artifacts/studio-interface
+      LAE_ARTIST_ARTIFACTS: artifacts/artist-interface
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,7 +39,7 @@ jobs:
       - run: npm test && node --test tests/dashboard-navigation.test.cjs
       - run: node tests/dashboard-postgres.cjs && node tests/adsense-catalog-postgres.cjs
       - run: npx playwright install --with-deps chromium
-      - run: node tests/dashboard-browser.cjs && node tests/studio-interface-browser.cjs && node tests/voice-recorder-browser.cjs && npm run test:player:browser
+      - run: node tests/dashboard-browser.cjs && node tests/artist-interface-browser.cjs && node tests/upload-resume-browser.cjs && node tests/studio-interface-browser.cjs && node tests/voice-recorder-browser.cjs && npm run test:player:browser
       - name: Build only the keyless inspection container
         run: |
           docker build -f deploy/creator-inspection.Dockerfile -t creator-inspection .
@@ -51,6 +52,7 @@ jobs:
           path: |
             artifacts/creator-redesign
             artifacts/studio-interface
+            artifacts/artist-interface
       - name: Stop only the CI inspection container
         if: always()
         run: docker rm -f creator-inspection 2>/dev/null || true
