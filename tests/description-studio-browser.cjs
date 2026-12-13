@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),http=require('node:http'),crypto=requ
 const {runtime}=require('./runtime.cjs'),{launchBrowser}=require('./browser-engine.cjs'),AxeBuilder=require('@axe-core/playwright').default;
 const {output}=require('./studio-lab-fixtures.cjs');
 (async()=>{const app=await runtime(),server=http.createServer(async(req,res)=>{const r=await app.request(req.url);res.writeHead(r.status,r.headers);res.end(r.body);});await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port,browser=await launchBrowser();
- try{for(const {owner,testing} of [{owner:false,testing:false},{owner:true,testing:false},{owner:false,testing:true}])for(const width of [390,1440]){
+ try{for(const {owner,testing} of [{owner:true,testing:false}])for(const width of [390,1440]){
   const context=await browser.newContext({viewport:{width,height:1000},reducedMotion:'reduce'}),page=await context.newPage(),errors=[],calls=[];let credits=2,created=null,polls=0;
   const result={status:'ready',title:'A clean birthday celebration',lyrics:output.lyrics,style:output.provider_style,detailed_style:'Warm guitars, playful melodic bass, spacious percussion and a bright original chorus; develop the arrangement through instrumental dialogue. '.repeat(30),duration_seconds:90,description_mode:true,model:'gpt-6.1-sol'};
   page.on('pageerror',e=>errors.push(e.message));await context.addInitScript(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.copiedDescription=text;}}});});

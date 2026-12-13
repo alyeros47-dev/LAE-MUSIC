@@ -303,7 +303,7 @@ async function uploadPage(view, intro) {
   const uploadAccessMessage = !status.uploadsEnabled
     ? 'Upload storage is currently unavailable. Your files will not be submitted.'
     : external.active_subscription?'Use an external upload code for music made elsewhere, or your Studio code for a LAE-MUSIC song.':sub.owner_unlimited ? 'Owner access: upload eligible music from your Studio or another source. Confirm your rights before publishing.' : sub.promotion ? 'Use the code and original audio from either track in your free generation.' : sub.artist_test_access
-      ? 'Complimentary artist testing: use the code and original audio from your completed free studio song. No paid package is needed for that recording. External recordings are temporarily not accepted.'
+      ? 'Use the code and original audio from your included Studio song. No paid package is needed for that recording. External recordings require the appropriate upload entitlement.'
       : 'Publish only original recordings generated through LAE-MUSIC Studio. Your account-linked generation code is required; external recordings are temporarily not accepted.';
   if(!view.set(musicUploadMarkup({e,sub,external,status,uploadAccessMessage,enabled:canPublish(''),notice})))return;
   try {const draft=JSON.parse(localStorage.getItem('lae_studio_draft:'+session.artist.id));if(/^[A-F0-9]{36}$/.test(draft?.uploadCode||'')){$('upload-form').elements.uploadCode.value=draft.uploadCode;$('upload-form').elements.title.value=draft.title||'';}}catch{}
@@ -425,8 +425,8 @@ async function studio(view) {
     return adminSignIn(view,{api,heading,notice,bindForm,refreshSession,route:()=>navigate('/studio')},{studio:true});
   }
   if(session.admin_user?.role==='owner'&&new URL(location.href).searchParams.get('artist')!=='1'&&(await api('/api/platform/capabilities')).description_studio)return ownerDescriptionStudio(view,{api,keyFor,clearKey,adminId:session.admin_user.id||'owner',toast,hasArtist:!!session.artist});
-  if (!requireAccount(view)) {if(view.active()&&sessionVerified)$('page').insertAdjacentHTML('beforeend',buttonLink('/studio?owner=1','Owner: open studio for testing',true));return;}
-  if(!await requireArtistPackage(view)){if(view.active())$('page').insertAdjacentHTML('beforeend',buttonLink('/studio?owner=1','Owner: open studio for testing',true));return;}
+  if (!requireAccount(view)) return;
+  if(!await requireArtistPackage(view))return;
   const [allowance, capabilities, history, wallet, lyricsHistory, voiceProfile, styleCatalog, dnaCatalogue] = await Promise.all([api('/api/artist/studio-allowance'), api('/api/platform/capabilities'), api('/api/artist/studio-history'), api('/api/generation/wallet'), api('/api/generation/history').catch(()=>({records:[],unavailable:true})),api('/api/voice/profile').catch(()=>({status:'unavailable',hasVoice:false})),api('/api/platform/studio/catalog'),api('/api/platform/studio/dna/catalog')]);
   const studioOptions=(items,neutral="Neutral — follow my description")=>`<option value="">${e(neutral)}</option>`+items.filter(x=>x.value!=="none").map(x=>`<option value="${e(x.value)}">${e(x.label)}</option>`).join('');
   if(!view.set(studioMarkup({e,allowance,capabilities:{...capabilities,prepaid_enabled:session.prepaid_enabled},wallet,history,dnaCatalogue,voiceProfile})))return;
