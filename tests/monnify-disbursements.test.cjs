@@ -39,6 +39,12 @@ test('signed payout webhooks identify the existing reference without confirming 
 test('malformed or unknown provider states do not invent a successful transfer',()=>{assert.throws(()=>normalized({reference:'unmatched'}));assert.equal(normalized({reference,amount:1,status:'UNRECOGNIZED'}).status,'unknown');});
 
 test('a success or reversal label without complete transfer identity stays unconfirmed',()=>{for(const status of ['SUCCESS','COMPLETED','REVERSED'])assert.equal(normalized({reference,amount:1,status}).status,'unknown');});
+test('documented Monnify transfer identities are accepted only with complete payment details',()=>{
+ const d={reference,amount:97,status:'SUCCESS',currency:'NGN',destinationAccountNumber:beneficiary.accountNumber,destinationBankCode:beneficiary.bankCode};
+ for(const transactionReference of ['MFDS-fixture-001','MONNIFY_TRX_REF_001'])assert.equal(normalized({...d,transactionReference}).status,'successful');
+ for(const transactionReference of ['',null,'https://unexpected.invalid/ref','bad\nreference'])assert.equal(normalized({...d,transactionReference}).status,'unknown');
+ assert.equal(normalized({...d,transactionReference:'MONNIFY_TRX_REF_001',destinationAccountNumber:''}).status,'unknown');
+});
 test('funding reads the actual merchant settlement, not a payment-success flag or webhook claim',async()=>{
  const paymentRef='laep-'+'c'.repeat(32),oid='10000000-0000-4000-8000-000000000001',qid='10000000-0000-4000-8000-000000000002',calls=[];let settlementState='SUCCESS';
  const api=create({apiKey:'MK_TEST_fixture_key',secretKey:secret,contractCode:'1000000001',baseUrl:'https://sandbox.monnify.com',mode:'test',fetchImpl:async(url,o)=>{

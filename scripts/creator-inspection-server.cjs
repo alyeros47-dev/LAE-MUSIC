@@ -4,8 +4,9 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const {fixture:studioFixture}=require('./gospel-inspection-server.cjs');
 const root=path.resolve(__dirname,'..');
+const prepaidSimulation=require('./prepaid-inspection-fixture.cjs');
 const simulation=require('./studio-inspection-fixture.cjs'),artistSimulation=require('./artist-inspection-fixture.cjs'),crypto=require('node:crypto');
-const personas=['visitor','listener','premium','artist','affiliate','inactive-affiliate','paused-affiliate','listener-affiliate'];
+const personas=['admin','visitor','listener','premium','artist','affiliate','inactive-affiliate','paused-affiliate','listener-affiliate'];
 const artist={id:'7',display_name:'Inspection Artist',email:'artist@inspection.invalid',country:'NG',bio:''};
 const recording={id:'71',title:'Inspection recording',artist:artist.display_name,artist_id:artist.id,genre:'Gospel Praise',description:'Sample recording for interface inspection only.',plays:1248,status:'published',published_at:'2026-12-01',created_at:'2026-12-01'};
 const agreement=require('../lib/creator-agreement').disclosure();
@@ -80,7 +81,7 @@ function fixture(p,url,persona='artist') {
  return studioFixture(p);
 }
 function tone(){const count=8000*12,b=Buffer.alloc(44+count*2);b.write('RIFF');b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(8000,24);b.writeUInt32LE(16000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(count*2,40);for(let i=0;i<count;i++)b.writeInt16LE(Math.round(Math.sin(2*Math.PI*330*i/8000)*1500),44+i*2);return b;}
-function createServer(){return http.createServer(async(req,res)=>{
+function createServer({prepaid=true,prepaidRates}={}){return http.createServer(async(req,res)=>{
  const url=new URL(req.url,'http://inspection.invalid'),p=url.pathname;
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Robots-Tag','noindex, nofollow');res.setHeader('X-Content-Type-Options','nosniff');
  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
@@ -91,12 +92,12 @@ function createServer(){return http.createServer(async(req,res)=>{
  if(!cookie.includes('lae_inspection_session='))res.setHeader('Set-Cookie','lae_inspection_session='+sessionId+'; Path=/; SameSite=Strict; HttpOnly');
  if(p==='/inspection'){
   if(url.searchParams.has('reset'))simulation.reset(sessionId);
-  if(url.searchParams.has('role')){res.writeHead(302,{'Set-Cookie':['lae_inspection_role='+persona+'; Path=/; SameSite=Strict; HttpOnly','lae_inspection_session='+sessionId+'; Path=/; SameSite=Strict; HttpOnly'],Location:({profile:'/workspace?tab=settings&view=profile',upload:'/workspace?tab=music&view=upload',studio:'/studio'})[url.searchParams.get('next')]||(['visitor'].includes(persona)?'/':['listener','premium','listener-affiliate'].includes(persona)?'/library':'/workspace')});return res.end();}
+  if(url.searchParams.has('role')){res.writeHead(302,{'Set-Cookie':['lae_inspection_role='+persona+'; Path=/; SameSite=Strict; HttpOnly','lae_inspection_session='+sessionId+'; Path=/; SameSite=Strict; HttpOnly'],Location:({credits:'/credits',affiliate:'/partners',admin:'/admin/console?section=prepaid',profile:'/workspace?tab=settings&view=profile',upload:'/workspace?tab=music&view=upload',studio:'/studio'})[url.searchParams.get('next')]||(['visitor'].includes(persona)?'/':['listener','premium','listener-affiliate'].includes(persona)?'/library':'/workspace')});return res.end();}
   return send(200,'<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>LAE-MUSIC inspection controls</title><link rel="stylesheet" href="/web/ui.css"><link rel="stylesheet" href="/inspection.css"></head><body class="inspection-controls"><main><h1>Inspection controls</h1><p>Sample accounts and figures only. No production database, payments or paid API calls are connected. Generation examples and persona results are simulated and labelled. Audio is a synthetic tone. Voice uploads are discarded after validation; no voice training occurs here. Profile edits and photos are held only in this preview session’s memory. Music upload files are validated and discarded; publishing is simulated. To test publishing, use code AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA and title Inspection recording with your own permitted MP3/M4A.</p><p><a href="/studio">Open Studio</a> · <a href="/workspace">Open approved dashboard</a> · <a href="/workspace?tab=settings&amp;view=profile">Artist Profile</a> · <a href="/workspace?tab=music&amp;view=upload">Upload Music</a> · <a href="/inspection?reset=1">Reset sample allowances</a></p><nav aria-label="Sample accounts">'+personas.map(role=>'<p><a href="/inspection?role='+role+'">'+role.replaceAll('-',' ')+'</a></p>').join('')+'</nav></main></body></html>','text/html; charset=utf-8');
  }
  if(!['GET','HEAD'].includes(req.method)){
-  if(!['artist','affiliate','inactive-affiliate','paused-affiliate'].includes(persona))return send(403,{error:'Open the artist sample on the inspection controls page.'});
-  try{const mock=await artistSimulation.mutate(req,p,url,state)||await simulation.mutate(req,p,url,state);return send(mock?200:405,mock||{error:'This action is not connected in inspection.'});}catch(error){return send(error.status||400,{error:error.message});}
+  if(!['admin','artist','affiliate','inactive-affiliate','paused-affiliate'].includes(persona))return send(403,{error:'Open the artist sample on the inspection controls page.'});
+  try{if(prepaid&&p==='/api/music/sonic/create')prepaidSimulation.beforeGeneration(state,persona);const mock=(prepaid?await prepaidSimulation.mutate(req,p,url,state,persona,prepaidRates):null)||await artistSimulation.mutate(req,p,url,state)||await simulation.mutate(req,p,url,state);if(prepaid&&p==='/api/music/sonic/create')prepaidSimulation.afterGeneration(state,persona);return send(mock?200:405,mock||{error:'This action is not connected in inspection.'});}catch(error){return send(error.status||400,{error:error.message});}
  }
  if(p==='/health')return send(200,{status:'ok',inspection_only:true,paid_calls_possible:false,database_connected:false,source_commit:process.env.RENDER_GIT_COMMIT||null,groups:14,styles:70,lyrics_types:require('../lib/studio-launch').catalogue().lyrics_types.length});
  if(p==='/robots.txt')return send(200,'User-agent: *\nDisallow: /\n','text/plain');
@@ -108,7 +109,7 @@ function createServer(){return http.createServer(async(req,res)=>{
  if(p.endsWith('/cover-image'))return send(200,fs.readFileSync(path.join(root,'web/artwork.svg')),'image/svg+xml');
  if(p==='/api/music/tracks/71/audio'||p==='/api/music/stream/71')return send(200,tone(),'audio/wav');
  if(p==='/api/platform/public-page')return send(404,{error:'No production metadata in inspection.'});
- if(p.startsWith('/api/')){try{const data=artistSimulation.read(p,state,simulation.read(p,url,state,origin)||fixture(p,url,persona));return send(data?200:503,data||{error:'This action is not connected in the read-only inspection.'});}catch(error){console.error('Inspection fixture failed:',p,error.message);return send(500,{error:'Inspection fixture unavailable.'});}}
+ if(p.startsWith('/api/')){try{let data=(prepaid?await prepaidSimulation.read(p,url,state,persona,origin,prepaidRates):null)||artistSimulation.read(p,state,simulation.read(p,url,state,origin)||fixture(p,url,persona));if(p==='/api/platform/session')data={...data,prepaid_enabled:prepaid,...(persona==='admin'?{admin:true,admin_user:{role:'owner',source:'shared_key'},artist}:{} )};return send(data?200:503,data||{error:'This action is not connected in the read-only inspection.'});}catch(error){console.error('Inspection fixture failed:',p,error.message);return send(500,{error:'Inspection fixture unavailable.'});}}
  if(p.startsWith('/web/')){let name;try{name=path.resolve(root,'.'+decodeURIComponent(p));}catch{return send(400,{});}if(!name.startsWith(path.join(root,'web')+path.sep)||!fs.existsSync(name)||!fs.statSync(name).isFile())return send(404,{});const type={'.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.woff2':'font/woff2'}[path.extname(name)]||'application/octet-stream';return send(200,fs.readFileSync(name),type);}
  if(p==='/favicon.ico')return send(204,'');
  return send(200,fs.readFileSync(path.join(root,'web/index.html'),'utf8').replace('</head>','<script src="/inspection-init.js"></script></head>'),'text/html; charset=utf-8');

@@ -1,0 +1,134 @@
+name: Prepaid credits and lifetime referrals inspection
+on:
+  push:
+    branches: [feature/prepaid-credits-lifetime-affiliates]
+  workflow_dispatch:
+    inputs:
+      read_only_readiness:
+        description: Verify the existing production accounts without mutations or paid requests
+        type: boolean
+        default: false
+      production_operation:
+        description: Owner-authorized production backup, activation or verification
+        type: choice
+        options: ['', backup, activate, verify]
+        default: ''
+      production_baseline:
+        description: Expected live commit before backup
+        type: string
+        default: ''
+      backup_run:
+        description: Successful exact-candidate backup and migration rehearsal run
+        type: string
+        default: ''
+permissions:
+  contents: read
+  actions: read
+jobs:
+  financial-and-interface-checks:
+    if: github.event_name != 'workflow_dispatch' || (!inputs.read_only_readiness && inputs.production_operation == '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: lae_test
+          POSTGRES_PASSWORD: local_ci_only
+          POSTGRES_DB: lae_music_ci
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 15
+    env:
+      LAE_DB_TESTS: 'true'
+      DATABASE_URL: postgres://lae_test:local_ci_only@127.0.0.1:5432/lae_music_ci
+      LAE_PREPAID_SCREENSHOTS: artifacts/prepaid-inspection
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: node tests/prepaid-migration.cjs && node tests/prepaid-denomination-migration.cjs && node --test tests/prepaid-credits-postgres.cjs
+      - run: node --test tests/monnify-postgres.cjs tests/monnify-reconciliation-postgres.cjs
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/prepaid-browser.cjs && node tests/studio-interface-browser.cjs && node tests/artist-interface-browser.cjs && npm run test:player:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prepaid-financial-and-interface-inspection
+          path: artifacts/prepaid-inspection
+  read-only-existing-financial-inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    if: github.event_name == 'workflow_dispatch' && !inputs.read_only_readiness && inputs.production_operation == '' && github.ref == 'refs/heads/feature/prepaid-credits-lifetime-affiliates'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --omit=dev
+      - name: Inspect existing financial obligations without writes
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+        run: node scripts/prepaid-readonly-inventory.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-prepaid-private-inventory
+          path: artifacts/prepaid-private-audit/inventory.encrypted.json
+          retention-days: 7
+  production-credit-release:
+    if: github.event_name == 'workflow_dispatch' && inputs.production_operation != '' && github.repository == 'alyeros47-dev/LAE-MUSIC'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: lae-production-financial-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --omit=dev
+      - name: Execute the authorized financial release operation
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          LAE_CREDIT_RELEASE_OPERATION: ${{ inputs.production_operation }}
+          LAE_CREDIT_RELEASE_BASELINE: ${{ inputs.production_baseline }}
+          LAE_CREDIT_BACKUP_RUN: ${{ inputs.backup_run }}
+        run: node scripts/production-credit-release.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: encrypted-production-credit-release
+          path: artifacts/production-credit-release
+          retention-days: 30
+  read-only-production-readiness:
+    if: github.event_name == 'workflow_dispatch' && inputs.read_only_readiness && github.ref == 'refs/heads/feature/prepaid-credits-lifetime-affiliates'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --omit=dev
+      - name: Check production receipt and provider balance without writes
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+        run: node scripts/prepaid-production-readiness.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-prepaid-production-readiness
+          path: artifacts/prepaid-readiness/report.encrypted.json
+          retention-days: 7

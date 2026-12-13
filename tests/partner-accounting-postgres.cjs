@@ -112,10 +112,10 @@ module.exports = async (
         3000,
       );
       // Current recruiting links cannot reassign a historical purchase snapshot.
-      await pool.query("UPDATE creators SET referred_by=$1 WHERE id=$2", [
+      await assert.rejects(pool.query("UPDATE creators SET referred_by=$1 WHERE id=$2", [
         otherSponsor.id,
         sponsor.id,
-      ]);
+      ]), /Permanent referral attribution/);
       assert.equal(
         (await report.overview(leader.id, { mode: "test" })).rollup.team
           .eligible_minor,
@@ -338,12 +338,16 @@ module.exports = async (
   await t.test(
     "only the second-step ancestor can finalize a closed period once; unresolved or later reversals cannot become cash",
     async () => {
+      const statementLeader=await register("ledger_statement_leader"),statementSponsor=await register("ledger_statement_sponsor");
+      await pool.query("UPDATE creators SET referred_by=$1 WHERE id=$2",[leader.id,statementLeader.id]);
+      await pool.query("UPDATE creators SET referred_by=$1 WHERE id=$2",[statementLeader.id,statementSponsor.id]);
+      const before=(await report.overview(leader.id,{mode:"test"})).rollup.team.eligible_minor;
       const grandchild = await register("ledger_three_steps");
-      const sale = await purchase(grandchild, sponsor);
+      const sale = await purchase(grandchild, statementSponsor);
       assert.equal(
         (await report.overview(leader.id, { mode: "test" })).rollup.team
           .eligible_minor,
-        1250,
+        before,
         "A third-step ancestor must not earn this sale",
       );
       const { create: statements } = require("../lib/partner-statements"),
@@ -353,21 +357,21 @@ module.exports = async (
         principal = { role: "finance", source: "shared_key" };
       await assert.rejects(
         statements({ pool }).finalize(principal, {
-          artist_id: otherSponsor.id,
+          artist_id: statementLeader.id,
           quarter,
           mode: "test",
           note: "No early calendar closure for this statement.",
         }),
         (e) => e.status === 409,
       );
-      const preview = await serviceStatements.preview(otherSponsor.id, {
+      const preview = await serviceStatements.preview(statementLeader.id, {
         quarter,
         mode: "test",
       });
       assert.equal(preview.rollup.team.eligible_minor, 1000);
       assert.equal(preview.can_finalize, true);
       const input = {
-        artist_id: otherSponsor.id,
+        artist_id: statementLeader.id,
         quarter,
         mode: "test",
         snapshot_hash: preview.statement_snapshot_hash,
@@ -389,12 +393,12 @@ module.exports = async (
       assert.equal(Number(results[0].statement.bonus_minor), 100);
       assert.equal(results[0].funds_sent, false);
       const account =
-        "artist:" + otherSponsor.id + ":quarter_unsettled:test:USD";
+        "artist:" + statementLeader.id + ":quarter_unsettled:test:USD";
       assert.equal(await require("../lib/finance").balance(pool, account), 100);
       assert.equal(
         await require("../lib/finance").balance(
           pool,
-          "artist:" + otherSponsor.id + ":earned:USD",
+          "artist:" + statementLeader.id + ":earned:USD",
         ),
         0,
       );
@@ -456,10 +460,10 @@ module.exports = async (
       ).rows[0];
       assert.equal(String(snapshot.direct_referrer_id), String(leader.id));
       assert.equal(snapshot.team_leader_id, null);
-      await pool.query("UPDATE creators SET referred_by=$1 WHERE id=$2", [
+      await assert.rejects(pool.query("UPDATE creators SET referred_by=$1 WHERE id=$2", [
         otherSponsor.id,
         customer.id,
-      ]);
+      ]), /Permanent referral attribution/);
       const quote = await service.prepare(customer.id, {
           order_id: order.id,
           provider: "paystack",

@@ -18,6 +18,7 @@ class AccountPool{
  constructor(){this.users=[];this.listeners=[];this.roleLinks=[];this.sessions=new Map();this.listenerSessions=new Map();this.calls=[];}
  async connect(){return {query:this.query.bind(this),release(){}};}
  async query(sql,args=[]){this.calls.push({sql,args});const row=x=>({rowCount:1,rows:[x]}),none=()=>({rowCount:0,rows:[]});
+  if(sql.includes('FROM prepaid_settings'))return row({enabled:false});
   if(sql.startsWith('SELECT * FROM launch_controls'))return row({affiliate_enabled:true,offer_enabled:false,promotion_enabled:true});
   if(sql.includes('lae_affiliate_awards_enabled'))return row({enabled:true});
   if(sql.includes('launch_claims')||sql.includes('launch_pack_terms')||sql.includes('launch_generation_usage')||sql.includes('artist_visit_days'))return none();

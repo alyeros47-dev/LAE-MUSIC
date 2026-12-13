@@ -36,7 +36,7 @@ module.exports = async (t, { pool }) => {
     let calls = 0;
     const context = {
       module: { exports: null },
-      require,
+      require:require('node:module').createRequire(require('node:path').resolve('musicapi-sonic.js')),
       console,
       URL,
       AbortController,
