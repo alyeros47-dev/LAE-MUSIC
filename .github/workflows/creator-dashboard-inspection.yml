@@ -40,7 +40,7 @@ jobs:
       - run: npm test && node --test tests/dashboard-navigation.test.cjs
       - run: node tests/dashboard-postgres.cjs && node tests/adsense-catalog-postgres.cjs
       - run: npx playwright install --with-deps chromium
-      - run: node tests/dashboard-browser.cjs && node tests/account-destinations-browser.cjs && node tests/artist-interface-browser.cjs && node tests/upload-resume-browser.cjs && node tests/studio-interface-browser.cjs && node tests/voice-recorder-browser.cjs && npm run test:player:browser
+      - run: node tests/credit-direct-checkout-browser.cjs && node tests/prepaid-browser.cjs && node tests/dashboard-browser.cjs && node tests/account-destinations-browser.cjs && node tests/artist-interface-browser.cjs && node tests/upload-resume-browser.cjs && node tests/studio-interface-browser.cjs && node tests/voice-recorder-browser.cjs && npm run test:player:browser
       - name: Build only the keyless inspection container
         run: |
           docker build -f deploy/creator-inspection.Dockerfile -t creator-inspection .

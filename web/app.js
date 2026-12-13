@@ -385,7 +385,28 @@ function checkoutStatusMarkup(c){
   return `<section class="checkout-summary"><span class="badge">${c.status==='paid'?(c.mode==='live'?'Payment verified':'Sandbox payment verified'):c.status==='ready'?(c.mode==='live'?'Payment ready':'Sandbox checkout ready'):'Payment verification pending'}</span><p>USD base ${money(c.base_minor,'USD')} · ${c.mode==='live'?'Total':'Sandbox total'} ${e(charge)}</p><p class="purchase-reference">Reference ${e(c.reference)}</p><p>${e(c.notice)}</p><div class="row-actions">${url?`<a data-feature="checkout" class="button secondary small" href="${e(url)}" target="_blank" rel="noopener noreferrer">${c.mode==='live'?'Open payment page':'Open sandbox checkout'} ↗</a>`:''}${c.status!=='paid'?`<button class="button secondary small" data-feature="checkout" data-checkout-verify="${e(c.id)}">${c.mode==='live'?'Check payment':'Check sandbox payment'}</button>`:''}</div></section>`;
 }
 function bindCheckoutStatus(root=document){root.querySelectorAll('[data-checkout-verify]').forEach(button=>{button.onclick=async()=>{button.disabled=true;try{const x=await api('/api/platform/payments/checkouts/'+button.dataset.checkoutVerify+'/verify','POST',{});if(x.checkout.status==='paid')await refreshSession();toast(x.checkout.status==='paid'?(x.checkout.mode==='live'?'Payment verified. Your purchase is active.':'Sandbox payment verified. No real money was paid.'):'Payment is not confirmed. Keep the same reference.');$('action-dialog').close();route();}catch(error){toast(error.message,true);}finally{button.disabled=false;}};});}
-async function beginCreditPayment(order,options={}){const caps=await api('/api/platform/payments/capabilities');if(caps.enabled&&['live','sandbox'].includes(caps.mode))return reviewCheckout(order.id,caps,{validityDays:order.credit_terms?.validity_days,preferredCurrency:options.preferredCurrency});if(visibleFeatures.manual_bank)return openBankPayment(bankContext(),{role:'artist',orderId:order.id});throw Error('Payment is temporarily unavailable. You have not been charged.');}
+const creditPaymentQuotes=new Map();
+async function beginCreditPayment(order,options={}){
+ const caps=await api('/api/platform/payments/capabilities');
+ if(!caps.enabled||!['live','sandbox'].includes(caps.mode)){if(visibleFeatures.manual_bank)return openBankPayment(bankContext(),{role:'artist',orderId:order.id});throw Error('Payment is temporarily unavailable. You have not been charged.');}
+ const providers=caps.providers.filter(p=>p.currencies.includes(options.preferredCurrency));
+ const provider=providers.find(p=>p.id==='monnify')||providers[0];
+ if(!provider)throw Error('Choose an available payment currency before paying.');
+ let saved=creditPaymentQuotes.get(order.id);
+ if(!saved||!saved.started&&(new Date(saved.quote.expires_at)<=new Date()||saved.quote.charge_currency!==options.preferredCurrency)){
+  const response=await api('/api/platform/payments/quote','POST',{order_id:order.id,provider:provider.id,currency:options.preferredCurrency});saved={quote:response.quote,started:false};creditPaymentQuotes.set(order.id,saved);
+ }
+ const q=saved.quote;
+ if(!Number.isSafeInteger(q.purchase_minor)||q.purchase_minor<=0||!Number.isSafeInteger(q.service_charge_minor)||q.service_charge_minor<0||q.purchase_minor+q.service_charge_minor!==q.total_payable_minor||q.total_payable_minor!==Number(q.charge_minor)||Number(q.base_minor)!==Number(order.amount_minor)||q.charge_currency!==options.preferredCurrency)throw Error('The exact payment total could not be verified. Please try again.');
+ if(q.total_payable_minor!==options.expectedTotalMinor){const error=Error('The exchange rate changed. Review the updated total before paying.');error.paymentQuote=q;throw error;}
+ const payload={quote_id:q.id};saved.started=true;
+ let result;try{result=await api('/api/platform/checkout','POST',payload,{headers:{'Idempotency-Key':keyFor('checkout:'+q.id,payload)}});}catch(error){if(error instanceof TypeError)throw Error('The payment connection was interrupted. Press I want to pay again to resume the same payment.');throw error;}const c=result.checkout;
+ if(c.status==='paid'){clearKey('checkout:'+q.id);await refreshSession();toast('Payment verified. Your credits are available.');route();return;}
+ let target;try{target=new URL(c.checkout_url);}catch{}
+ const hosts=caps.mode==='live'?(provider.id==='monnify'?['sdk.monnify.com','checkout.monnify.com']:provider.id==='paystack'?['checkout.paystack.com']:['checkout.flutterwave.com']):['sandbox.sdk.monnify.com','checkout.paystack.com','checkout.flutterwave.com'];
+ if(c.status!=='ready'||c.mode!==caps.mode||!target||target.protocol!=='https:'||target.username||target.password||target.port||!hosts.includes(target.hostname))throw Error('Your payment is awaiting confirmation. Keep this reference: '+String(c.reference||c.id||order.id)+'.');
+ window.location.assign(target.href);
+}
 function reviewCheckout(orderId,caps,{validityDays=null,preferredCurrency=null}={}){
   if(!caps.enabled||!['sandbox','live'].includes(caps.mode))return;
   const live=caps.mode==='live';
