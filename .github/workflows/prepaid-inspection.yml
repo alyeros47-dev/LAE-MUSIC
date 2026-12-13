@@ -3,10 +3,16 @@ on:
   push:
     branches: [feature/prepaid-credits-lifetime-affiliates]
   workflow_dispatch:
+    inputs:
+      read_only_readiness:
+        description: Verify the existing production accounts without mutations or paid requests
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
   financial-and-interface-checks:
+    if: github.event_name != 'workflow_dispatch' || !inputs.read_only_readiness
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -41,7 +47,7 @@ jobs:
   read-only-existing-financial-inventory:
     runs-on: ubuntu-latest
     timeout-minutes: 4
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feature/prepaid-credits-lifetime-affiliates'
+    if: github.event_name == 'workflow_dispatch' && !inputs.read_only_readiness && github.ref == 'refs/heads/feature/prepaid-credits-lifetime-affiliates'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -57,4 +63,26 @@ jobs:
         with:
           name: encrypted-prepaid-private-inventory
           path: artifacts/prepaid-private-audit/inventory.encrypted.json
+          retention-days: 7
+  read-only-production-readiness:
+    if: github.event_name == 'workflow_dispatch' && inputs.read_only_readiness && github.ref == 'refs/heads/feature/prepaid-credits-lifetime-affiliates'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --omit=dev
+      - name: Check production receipt and provider balance without writes
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+        run: node scripts/prepaid-production-readiness.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-prepaid-production-readiness
+          path: artifacts/prepaid-readiness/report.encrypted.json
           retention-days: 7
