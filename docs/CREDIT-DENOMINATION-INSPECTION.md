@@ -1,5 +1,7 @@
 # Music credit denomination — inspection update
 
+The later [final visual inspection](MUSIC-CREDITS-VISUAL-INSPECTION.md) supersedes this document’s package-card presentation; prices, denomination and entitlement protections remain.
+
 The approved Affiliate Dashboard structure and four-tab Studio layout are retained. This update changes customer music-credit denomination and labels; production merge, payment activation and database migration still require management approval.
 
 [Inspect Music Credits](https://lae-music-dashboard-inspection.onrender.com/inspection?role=artist&next=credits) · [Inspect Music Studio](https://lae-music-dashboard-inspection.onrender.com/inspection?role=artist&next=studio) · [Approved Affiliate Dashboard](https://lae-music-dashboard-inspection.onrender.com/inspection?role=affiliate&next=affiliate)
