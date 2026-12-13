@@ -22,6 +22,6 @@ ALTER TABLE commerce_orders ADD CONSTRAINT commerce_orders_kind_check CHECK(kind
 ALTER TABLE affiliate_native_earnings DROP CONSTRAINT affiliate_native_earnings_source_kind_check;
 ALTER TABLE affiliate_native_earnings ADD CONSTRAINT affiliate_native_earnings_source_kind_check CHECK(source_kind IN('artist_direct','premium_direct','premium_team'));
 ALTER TABLE artist_notifications DROP CONSTRAINT artist_notifications_destination_check;
-ALTER TABLE artist_notifications ADD CONSTRAINT artist_notifications_destination_check CHECK(destination IN('/workspace?tab=plans','/workspace?tab=purchases','/workspace?tab=releases','/workspace?tab=finance','/studio','/partners'));
+ALTER TABLE artist_notifications ADD CONSTRAINT artist_notifications_destination_check CHECK(destination IN('/workspace?tab=membership','/workspace?tab=plans','/workspace?tab=purchases','/workspace?tab=releases','/workspace?tab=finance','/studio','/partners'));
 DELETE FROM platform_migrations WHERE version='046-prepaid-direct-referrals.sql';
 COMMIT;

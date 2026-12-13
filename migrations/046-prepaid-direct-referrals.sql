@@ -95,7 +95,7 @@ END $$;
 CREATE TRIGGER prepaid_creator_referral AFTER INSERT OR UPDATE OF referred_by ON creators FOR EACH ROW EXECUTE FUNCTION lae_prepaid_registration_referral();
 CREATE TRIGGER prepaid_listener_referral AFTER UPDATE OF referred_by ON listeners FOR EACH ROW EXECUTE FUNCTION lae_prepaid_registration_referral();
 ALTER TABLE artist_notifications DROP CONSTRAINT artist_notifications_destination_check;
-ALTER TABLE artist_notifications ADD CONSTRAINT artist_notifications_destination_check CHECK(destination IN('/workspace?tab=plans','/workspace?tab=purchases','/workspace?tab=releases','/workspace?tab=finance','/studio','/partners','/credits'));
+ALTER TABLE artist_notifications ADD CONSTRAINT artist_notifications_destination_check CHECK(destination IN('/workspace?tab=membership','/workspace?tab=plans','/workspace?tab=purchases','/workspace?tab=releases','/workspace?tab=finance','/studio','/partners','/credits'));
 CREATE TABLE prepaid_provider_observations(id BIGSERIAL PRIMARY KEY,subscription_units NUMERIC NOT NULL CHECK(subscription_units>=0),extra_units NUMERIC NOT NULL CHECK(extra_units>=0),observed_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp());
 CREATE TRIGGER prepaid_provider_observations_immutable BEFORE UPDATE OR DELETE ON prepaid_provider_observations FOR EACH ROW EXECUTE FUNCTION lae_reject_history_mutation();
 CREATE TABLE prepaid_payment_reviews(order_id UUID PRIMARY KEY REFERENCES prepaid_lots(order_id),fraud_verified BOOLEAN NOT NULL CHECK(fraud_verified),evidence_hash TEXT NOT NULL,actor TEXT NOT NULL,reviewed_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp());
