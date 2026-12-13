@@ -1,0 +1,60 @@
+name: Prepaid credits and lifetime referrals inspection
+on:
+  push:
+    branches: [feature/prepaid-credits-lifetime-affiliates]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  financial-and-interface-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: lae_test
+          POSTGRES_PASSWORD: local_ci_only
+          POSTGRES_DB: lae_music_ci
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 15
+    env:
+      LAE_DB_TESTS: 'true'
+      DATABASE_URL: postgres://lae_test:local_ci_only@127.0.0.1:5432/lae_music_ci
+      LAE_PREPAID_SCREENSHOTS: artifacts/prepaid-inspection
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: node tests/prepaid-migration.cjs && node --test tests/prepaid-credits-postgres.cjs
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/prepaid-browser.cjs && node tests/studio-interface-browser.cjs && node tests/artist-interface-browser.cjs && npm run test:player:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prepaid-financial-and-interface-inspection
+          path: artifacts/prepaid-inspection
+  read-only-existing-financial-inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    if: github.ref == 'refs/heads/feature/prepaid-credits-lifetime-affiliates'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --omit=dev
+      - name: Inspect existing financial obligations without writes
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+        run: node scripts/prepaid-readonly-inventory.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-prepaid-private-inventory
+          path: artifacts/prepaid-private-audit/inventory.encrypted.json
+          retention-days: 7

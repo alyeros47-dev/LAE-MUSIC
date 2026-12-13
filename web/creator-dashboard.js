@@ -38,6 +38,7 @@ export async function overview(view,{api,e,number,money,date,bindSongs,shareSong
 }
 export async function affiliateDashboard(view,url,ctx) {
   const {api,e,money,table,date,toast,bindForm,keyFor,clearKey,refreshSession,route,navigate}=ctx;
+  if(ctx.prepaid_enabled){const {directAffiliatePage}=await import('./prepaid.js');return directAffiliatePage(view,url,{...ctx,embedded:true});}
   const role=url.searchParams.get('role')||ctx.role||'artist';
   const x=await api('/api/platform/dashboard/affiliate?'+new URLSearchParams({role,...Object.fromEntries(['quarter','records'].filter(k=>url.searchParams.has(k)).map(k=>[k,url.searchParams.get(k)]))}));
   const status=x.eligibility.eligible?'Active':x.eligibility.registered?'Awaiting qualifying purchase':'Not activated';

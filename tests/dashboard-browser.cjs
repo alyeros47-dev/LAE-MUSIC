@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),AxeBuilder=require('@axe-core/playwright').default;
 const {launchBrowser}=require('./browser-engine.cjs'),{createServer}=require('../scripts/creator-inspection-server.cjs');
 const output=process.env.LAE_DASHBOARD_ARTIFACTS||'/tmp/lae-dashboard-screenshots';
-(async()=>{fs.mkdirSync(output,{recursive:true});const server=createServer();await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port,browser=await launchBrowser();
+(async()=>{fs.mkdirSync(output,{recursive:true});const server=createServer({prepaid:false});await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port,browser=await launchBrowser();
  try{for(const width of [393,1440]){
   const context=await browser.newContext({viewport:{width,height:1000},reducedMotion:'reduce'}),page=await context.newPage(),errors=[],failed=[];
   page.on('pageerror',error=>errors.push(error.message));

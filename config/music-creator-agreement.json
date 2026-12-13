@@ -1,10 +1,14 @@
 {
-  "version": "2026-12-04-v3",
+  "version": "2026-12-12-v4",
   "title": "LAE-MUSIC Music Creator Agreement",
   "sections": [
     {
       "title": "Your membership",
-      "text": "LAE-MUSIC provides AI-powered music creation, streaming and creator monetization services. Annual Studio artist packages are Starter ($6: 3 generations, up to 6 tracks), Growth ($10: 6 generations, up to 12 tracks) and Premium ($20: 15 generations, up to 30 tracks). Each generation is intended to produce two separate tracks, each with its own account-linked, one-time publishing code. Provider failures remain subject to the existing credit-restoration and review procedures. Additional generation prices must be approved and shown before purchase. The separate launch Generation Pack costs $6 for 10 complete music generations, with up to two songs per generation and up to 20 outputs. It is optional and does not change annual memberships or previously purchased benefits. One credit is used per successful generation; confirmed failures restore the credit under the existing review procedures."
+      "text": "Annual Studio artist packages and their existing generation and publishing entitlements remain governed by the terms recorded for each purchase. Starter ($6: 3 generations, up to 6 tracks), Growth ($10: 6 generations, up to 12 tracks) and Premium ($20: 15 generations, up to 30 tracks) retain their recorded terms for existing purchases. Previously purchased Generation Packs retain their original quantities and contractual validity. Music generation uses the existing provider and its returned song versions. Confirmed platform or provider failures restore the reserved allowance under the existing review procedures; uncertain provider acceptance remains reserved for reconciliation rather than risking a duplicate request."
+    },
+    {
+      "title": "New prepaid music credits",
+      "text": "New prepaid music generation credits require no compulsory subscription, automatic billing or automatic renewal. The unit price, minimum quantity, quantity purchased and validity period are disclosed and recorded before payment. Each purchase has its own expiry, initially 30 days after successful verified payment. Unused credits expire without rollover; another purchase does not extend an earlier expiry. The system reserves a credit when a generation starts and consumes the earliest-expiring available purchase first. A successful standard music generation uses one LAE-MUSIC credit, including the song versions returned by the provider. LAE-MUSIC credits are not MusicAPI.ai API credits. Existing companion lyrics allowances remain separate from music-generation deductions. New terms and price changes apply only to future purchases. Previously purchased benefits retain their original contractual terms. Music publishing continues under the existing artist publishing entitlements; buying generation credits does not silently change those memberships."
     },
     {
       "title": "Your creative contributions",

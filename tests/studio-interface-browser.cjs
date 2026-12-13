@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),AxeBuilder=require('@axe-core/playwright').default;
 const {createServer}=require('../scripts/creator-inspection-server.cjs'),{launchBrowser}=require('./browser-engine.cjs');
 const out=process.env.LAE_STUDIO_ARTIFACTS||'/tmp/lae-studio-interface';
-(async()=>{fs.mkdirSync(out,{recursive:true});const server=createServer();await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port,browser=await launchBrowser();
+(async()=>{fs.mkdirSync(out,{recursive:true});const server=createServer({prepaid:false});await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port,browser=await launchBrowser();
 try{for(const width of [393,1440]){const context=await browser.newContext({viewport:{width,height:1000},reducedMotion:'reduce',permissions:['clipboard-read','clipboard-write']}),page=await context.newPage(),errors=[],failed=[],writes=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400&&!r.url().includes('/api/platform/public-page'))failed.push([r.status(),r.url()]);});page.on('request',r=>{if(r.method()==='POST')writes.push({path:new URL(r.url()).pathname,data:r.postDataJSON()});});
 await page.addInitScript(()=>{window.SpeechRecognition=class{constructor(){window.__studioSpeech=this;}start(){}stop(){this.onend?.();}abort(){this.onend?.();}};});
 await page.goto(origin+'/studio');await page.locator('#lyrics-studio-form').waitFor();assert.equal(await page.locator('[data-production-panel]:visible').count(),1);assert.equal(await page.locator('[role=tab]').count(),4);assert.equal(await page.locator('.inspection-notice,#inspection-banner').count(),0);
