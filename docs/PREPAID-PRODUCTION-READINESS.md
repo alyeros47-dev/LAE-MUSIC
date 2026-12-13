@@ -75,6 +75,40 @@ The read-only audit report is encrypted in GitHub Actions run `49111427923`;
 the decrypted operational copy is private and contains no exported credentials.
 Production writes, created payments and paid generations during this check: zero.
 
+## Withdrawal configuration follow-up
+
+The owner subsequently authorized configuring withdrawals. Read-only run
+`49115013939` (13:23 UTC) confirmed live Monnify authentication, the configured
+bank-details encryption key and the merchant's original payment settlement
+binding. The live source wallet is absent, and sandbox credentials/wallet are
+absent. No transfer was submitted and no production variable or approval flag
+was changed.
+
+The current official [Single Transfers guide](https://developers.monnify.com/docs/disbursements/single-transfers)
+requires the account holder to request third-party disbursements under
+**Settings → Preferences → Disbursements → Enable Disbursements to third party
+accounts**. Monnify reviews the request and requires the sending server's IPs
+to be whitelisted. OTP authorization remains enabled by default. We have not
+verified that those merchant-side prerequisites are completed.
+
+Corrected the audit's transfer-list URL to the documented `/single/list` and
+accepted documented alphanumeric provider transfer references while retaining
+full reference/amount/currency/recipient matching. The live list URL returned
+HTTP 404; that response alone proves neither approval nor denial of transfers.
+Withdrawal unit tests and all 22 disposable PostgreSQL affiliate lifecycle
+tests passed, including reservations, review, settlement, duplicate protection,
+OTP, reversals and uncertain outcomes. Simulated responses do not establish a
+successful live withdrawal.
+
+The next required input is the merchant's ten-digit payout wallet account number
+and its actual disbursement approval status. Do not substitute a customer's
+wallet, the business settlement bank account, or an invented account number.
+Configure the verified wallet securely as `MONNIFY_DISBURSEMENT_SOURCE_ACCOUNT`,
+preserving other service variables, then verify wallet identity/balance, sending
+IP authorization and sandbox behavior. A controlled live test also needs an
+identified recipient and explicit test amount; do not move real funds merely to
+discover whether the account is enabled. No paid static-IP service is authorized.
+
 ## Rollback
 
 Production has not changed. The candidate remains on the isolated feature and
