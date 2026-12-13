@@ -1,5 +1,5 @@
 import {creditsPage,directAffiliatePage,prepaidAdminPage,rememberDirectReferral,savedDirectReferral} from './prepaid.js';
-import {artistProfileMarkup,bindArtistProfile,musicUploadMarkup} from './artist-interface.js';
+import {artistProfileMarkup,bindArtistProfile,musicUploadMarkup,captureUploadFiles} from './artist-interface.js';
 import {studioMarkup,bindStudioInterface} from './studio-interface.js';
 import {creatorLocation,canonicalCreatorURL,creatorShell,sectionLinks,listenerNavigation,resolveAccountRole,overview as creatorOverview,affiliateDashboard,notificationCentre} from './creator-dashboard.js';
 import {launchPackages,launchArtist,launchAdmin,launchOverview} from './launch-release.js';
@@ -307,7 +307,7 @@ async function uploadPage(view, intro) {
       : 'Publish only original recordings generated through LAE-MUSIC Studio. Your account-linked generation code is required; external recordings are temporarily not accepted.';
   if(!view.set(musicUploadMarkup({e,sub,external,status,uploadAccessMessage,enabled:canPublish(''),notice})))return;
   try {const draft=JSON.parse(localStorage.getItem('lae_studio_draft:'+session.artist.id));if(/^[A-F0-9]{36}$/.test(draft?.uploadCode||'')){$('upload-form').elements.uploadCode.value=draft.uploadCode;$('upload-form').elements.title.value=draft.title||'';}}catch{}
-  const uploadForm=$('upload-form');const externalCode=new URL(location.href).searchParams.get('external_code');if(/^EX-[A-F0-9]{36}$/.test(externalCode||''))uploadForm.elements.uploadCode.value=externalCode;
+  const uploadForm=$('upload-form'),readUpload=captureUploadFiles(uploadForm);const externalCode=new URL(location.href).searchParams.get('external_code');if(/^EX-[A-F0-9]{36}$/.test(externalCode||''))uploadForm.elements.uploadCode.value=externalCode;
   if(external.active_subscription){uploadForm.querySelector('[name=rights]').nextElementSibling.textContent=external.rights.declaration;}
   const refreshUploadAccess=()=>{uploadForm.querySelector('button[type=submit]').disabled=!canPublish(uploadForm.elements.uploadCode.value);};
   uploadForm.elements.uploadCode.addEventListener('input',refreshUploadAccess);refreshUploadAccess();
@@ -318,16 +318,21 @@ async function uploadPage(view, intro) {
     if (!audio || audio.size < 1024 || audio.size > 30 * 1024 * 1024 || !['audio/mpeg','audio/mp4','audio/x-m4a'].includes(audioMime)) throw Error('Choose an MP3 or M4A file between 1 KB and 30 MB.');
     if (cover && (cover.size > 3 * 1024 * 1024 || !['image/jpeg','image/png','image/webp'].includes(coverMime))) throw Error('Artwork must be JPEG, PNG or WebP, up to 3 MB.');
     const status = form.querySelector('.form-status'); status.textContent = 'Preparing your release…';
+    const [audioData,coverData]=await Promise.all([readUpload(audio,'audio'),cover?readUpload(cover,'cover'):null]);
     const uploadCode=String(b.uploadCode||'').trim().toUpperCase();
     const externalCode=/^EX-[A-F0-9]{36}$/.test(uploadCode);if(!(sub.owner_unlimited&&!uploadCode)&&!externalCode&&!/^[A-F0-9]{36}$/.test(uploadCode))throw Error('Use the upload code from your completed LAE-MUSIC Studio song. External recordings are temporarily not accepted.');
     if(uploadCode){const checked=await api('/api/generation/code/check','POST',{code:uploadCode});if(checked.published){toast('Your song is already published.');navigate('/workspace?tab=catalog');return;}if(!checked.valid)throw Error('This code no longer has a pending upload. Check your music catalog.');if(checked.resumable)status.textContent='Resuming your saved upload. No new generation is needed…';if(!checked.external&&checked.title.trim().toLowerCase()!==b.title.trim().toLowerCase())throw Error('Keep the original generated song title for this upload code.');}
-    const audioSha256=externalCode?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await audio.arrayBuffer())),v=>v.toString(16).padStart(2,'0')).join(''):undefined;
+    const audioSha256=externalCode||sub.owner_unlimited&&!uploadCode?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',audioData)),v=>v.toString(16).padStart(2,'0')).join(''):undefined;
     const data = { uploadCode,audioSha256, title: b.title, genre: b.genre, description: b.description, audioMime, audioBytes: audio.size, coverMime, coverBytes: cover?.size || null, rightsConfirmed: true };
-    let start;try{start=await api('/api/music/upload/start','POST',data);}catch(error){if(uploadCode&&error instanceof TypeError)throw Error('The upload connection was interrupted while reserving your draft. Retry with this same code and the original audio; you can choose your artwork again. Your saved upload will resume without another generation.');throw error;}
+    const uploadOptions=sub.owner_unlimited&&!uploadCode?{headers:{'Idempotency-Key':keyFor('owner-upload:'+audioSha256,{title:b.title.trim().toLowerCase(),audioSha256})}}:{};
+    let start;try{start=await api('/api/music/upload/start','POST',data,uploadOptions);}catch(error){if(error instanceof TypeError)throw Error('The upload connection was interrupted while preparing your draft. Retry Upload & publish with the same files.');throw error;}
+    if(start.already_published){toast('Your song is already published.');navigate('/workspace?tab=catalog');return;}
+    let stage='audio';
     try {
-    for (const [kind, file] of [['audio',audio],['cover',cover]]) { if (!file || (kind==='audio'&&start.audio_already_stored===true)) continue; status.textContent = 'Uploading ' + kind + '…'; const r = await fetch(`/api/music/upload/file?id=${start.id}&kind=${kind}`, { method: 'PUT', headers: { 'Content-Type': kind==='audio'?audioMime:coverMime }, body: file, credentials: 'same-origin' }); if (!r.ok) { const x = await r.json().catch(()=>({})); throw Error(x.error || 'Upload service returned HTTP '+r.status+'.'); } }
+    for (const [kind, bytes] of [['audio',audioData],['cover',coverData]]) { if (!bytes || (kind==='audio'&&start.audio_already_stored===true)) continue;stage=kind; status.textContent = 'Uploading ' + (kind==='cover'?'artwork':kind) + '…'; const r = await fetch(`/api/music/upload/file?id=${start.id}&kind=${kind}`, { method: 'PUT', headers: { 'Content-Type': kind==='audio'?audioMime:coverMime }, body: bytes, credentials: 'same-origin' }); if (!r.ok) { const x = await r.json().catch(()=>({})); throw Error(x.error || 'Upload service returned HTTP '+r.status+'.'); } }
+    stage='verification';
     status.textContent = 'Verifying stored files…'; const result=await api('/api/music/upload/finish', 'POST', { id: start.id }); toast(result.inspection_simulation?'Inspection simulation — no production song published.':'Your release is published'); navigate('/workspace?tab=catalog');
-    } catch(error) {if(start.temporary_review_storage)await api('/api/platform/review-upload/cancel','POST',{id:start.id}).catch(()=>{});if(uploadCode)throw Error((error instanceof TypeError?'The upload connection was interrupted.':error.message)+' Your song and code are preserved. Retry Upload & publish with the original audio and your selected artwork; no new generation is needed.');throw error;}
+    } catch(error) {if(start.temporary_review_storage)await api('/api/platform/review-upload/cancel','POST',{id:start.id}).catch(()=>{});if(uploadCode)throw Error((error instanceof TypeError?'The upload connection was interrupted.':error.message)+' Your song and code are preserved. Retry Upload & publish with the original audio and your selected artwork; no new generation is needed.');if(error instanceof TypeError)throw Error('The '+(stage==='cover'?'artwork upload':stage==='audio'?'audio upload':'publication check')+' was interrupted. Your draft is saved. Retry Upload & publish with the same files.');throw error;}
   });
 }
 async function plans(view, intro='') {

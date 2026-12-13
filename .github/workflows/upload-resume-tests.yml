@@ -1,7 +1,7 @@
 name: Focused publishing resume checks
 on:
   pull_request:
-    paths: ['server.js', 'lib/upload-resume.js', 'lib/music-upload-codes.js', 'lib/upload-publication.js', 'tests/upload-resume*', 'tests/controlled-publishing-postgres.cjs', 'tests/gospel-launch-postgres.cjs', '.github/workflows/upload-resume-tests.yml']
+    paths: ['server.js', 'web/app.js', 'web/artist-interface.js', 'lib/upload-resume.js', 'lib/music-upload-codes.js', 'lib/upload-publication.js', 'tests/upload-resume*', 'tests/upload-gallery*', 'tests/controlled-publishing-postgres.cjs', 'tests/gospel-launch-postgres.cjs', '.github/workflows/upload-resume-tests.yml']
 permissions:
   contents: read
 jobs:
@@ -30,5 +30,6 @@ jobs:
       - run: node --check server.js
       - run: node tests/upload-resume.test.cjs && node tests/music-routes.test.cjs && node tests/uploads.test.cjs && node tests/controlled-publishing.test.cjs
       - run: node tests/gospel-launch-postgres.cjs && node tests/controlled-publishing-postgres.cjs
+      - run: node tests/upload-gallery-postgres.cjs
       - run: npx playwright install --with-deps chromium
-      - run: node tests/upload-resume-browser.cjs
+      - run: node tests/upload-resume-browser.cjs && node tests/upload-gallery-browser.cjs
