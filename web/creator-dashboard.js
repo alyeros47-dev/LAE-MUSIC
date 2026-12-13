@@ -26,8 +26,17 @@ export function creatorShell(section,content,subnav='') {
     <div class="creator-primary"><a class="button" href="/studio" data-nav>Create Music</a><a class="button secondary" href="/workspace?tab=music&view=upload" data-nav>Upload Music</a></div>
     ${stats}<div class="creator-layout"><nav class="creator-nav" aria-label="Creator Dashboard"><button type="button" class="creator-menu-toggle" data-creator-menu aria-expanded="false">${escape(creatorSections.find(x=>x[0]===section)?.[1]||'Notification centre')}<span aria-hidden="true">⌄</span></button>${creatorSections.map(([id,label])=>`<a href="/workspace${id==='overview'?'':'?tab='+id}" data-nav ${id==='affiliate'?'data-affiliate-records':''} ${id===section?'aria-current="page"':''}>${escape(label)}</a>`).join('')}</nav><section class="creator-content" aria-label="${escape(creatorSections.find(x=>x[0]===section)?.[1]||'Notification centre')}">${subnav}${content}</section></div></div>`;
 }
-export function listenerNavigation(active='library') {
-  return `<nav class="listener-nav section-nav" aria-label="Listener dashboard">${[['library','/library','My Music'],['offline','/offline','Downloads'],['affiliate','/partners?role=listener','Affiliate Dashboard'],['subscription','/premium','Premium'],['notifications','/account?tab=notifications&role=listener','Notifications'],['settings','/account?tab=profile&role=listener','Account Settings']].map(([id,url,label])=>`<a href="${url}" data-nav ${id==='affiliate'?'data-affiliate-records':''} ${active===id?'aria-current="page"':''}>${label}</a>`).join('')}</nav>`;
+// Common account links use an authenticated role; role linking keeps its explicit target.
+export function resolveAccountRole(session,requested,active){
+ const valid=role=>['artist','listener'].includes(role);
+ if(valid(requested)&&session[requested])return requested;
+ if(valid(active)&&session[active])return active;
+ if(session.artist)return 'artist';
+ if(session.listener)return 'listener';
+ return valid(requested)?requested:'listener';
+}
+export function listenerNavigation(active='library',accountRole='listener') {
+  return `<nav class="listener-nav section-nav" aria-label="Listener dashboard">${[['library','/library','My Music'],['offline','/offline','Downloads'],['affiliate','/partners?role='+accountRole,'Affiliate Dashboard'],['subscription','/premium','Premium'],['notifications',accountRole==='artist'?'/workspace?tab=notifications':'/account?tab=notifications&role=listener','Notifications'],['settings',accountRole==='artist'?'/workspace?tab=settings':'/account?tab=profile&role=listener','Account Settings']].map(([id,url,label])=>`<a href="${url}" data-nav ${id==='affiliate'?'data-affiliate-records':''} ${active===id?'aria-current="page"':''}>${label}</a>`).join('')}</nav>`;
 }
 export async function overview(view,{api,e,number,money,date,bindSongs,shareSong}) {
   const [catalog,financial] = await Promise.all([api('/api/platform/artist-overview'),api('/api/platform/creator-summary')]);

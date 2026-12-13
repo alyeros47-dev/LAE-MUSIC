@@ -1,7 +1,7 @@
 import {creditsPage,directAffiliatePage,prepaidAdminPage,rememberDirectReferral,savedDirectReferral} from './prepaid.js';
 import {artistProfileMarkup,bindArtistProfile,musicUploadMarkup} from './artist-interface.js';
 import {studioMarkup,bindStudioInterface} from './studio-interface.js';
-import {creatorLocation,canonicalCreatorURL,creatorShell,sectionLinks,listenerNavigation,overview as creatorOverview,affiliateDashboard,notificationCentre} from './creator-dashboard.js';
+import {creatorLocation,canonicalCreatorURL,creatorShell,sectionLinks,listenerNavigation,resolveAccountRole,overview as creatorOverview,affiliateDashboard,notificationCentre} from './creator-dashboard.js';
 import {launchPackages,launchArtist,launchAdmin,launchOverview} from './launch-release.js';
 import {externalUploadsPage,externalRightsAdmin} from './external-uploads.js';
 import {affiliateFinancePage,affiliateAdminPanel} from './affiliate-payouts.js';
@@ -236,7 +236,9 @@ async function workspace(view,url){
   return workspaceSection(section==='music'&&selected==='upload'?view:child,old);
 }
 async function account(view,url){
-  const role=url.searchParams.get('role')||(activeAuthRole&&session[activeAuthRole]?activeAuthRole:session.artist?'artist':'listener');
+  const requested=url.searchParams.get('role'),linking=url.searchParams.get('tab')==='roles';
+  const role=linking?(requested||(activeAuthRole&&session[activeAuthRole]?activeAuthRole:session.artist?'artist':'listener')):resolveAccountRole(session,requested,activeAuthRole);
+  if(!linking&&session[role]&&requested&&requested!==role){url=new URL(url);url.searchParams.set('role',role);history.replaceState({},'',url.pathname+url.search+url.hash);}
   if(!session[role])return accountSettings(view,url);
   const tab=url.searchParams.get('tab');
   if(!tab){navigate(role==='artist'?'/workspace':'/library',{replace:true});return;}
@@ -244,7 +246,7 @@ async function account(view,url){
   const nav=`<nav class="section-nav" aria-label="Account Settings">${[['profile','Details & password'],['security','Security'],['roles','Linked accounts']].map(([id,label])=>`<a href="/account?tab=${id}&role=listener" data-nav ${tab===id?'aria-current="page"':''}>${label}</a>`).join('')}</nav>`;
   return accountSettings(wrapView(view,html=>listenerNavigation(tab==='notifications'?'notifications':'settings')+nav+(/<h1(?:\s|>)/.test(html)?'':heading('',tab==='notifications'?'Notifications':'Account Settings',''))+html),url);
 }
-async function listenerDashboard(view,url){return library(wrapView(view,html=>listenerNavigation()+html),url);}
+async function listenerDashboard(view,url){return library(wrapView(view,html=>listenerNavigation('library',resolveAccountRole(session,'listener',activeAuthRole))+html),url);}
 async function affiliatePage(view,url){
   if(session.prepaid_enabled&&url.searchParams.get('tab')!=='finance')return directAffiliatePage(view,url,{...dashboardContext(),session});
   if(session.prepaid_enabled&&url.searchParams.get('tab')==='finance')return affiliateFinancePage(view,{...dashboardContext(),api,heading,notice,buttonLink});
@@ -253,7 +255,7 @@ async function affiliatePage(view,url){
   if(role==='artist'&&url.searchParams.get('tab')==='finance'&&url.searchParams.get('records')==='historical'){const target=new URL(url);target.pathname='/workspace';target.searchParams.set('tab','earnings');target.searchParams.set('view','withdrawals');target.searchParams.delete('records');navigate(target.href,{replace:true});return;}
   if(visibleFeatures.affiliate_demo&&url.searchParams.get('mode')==='demo'&&session.artist)return partners(wrapView(view,html=>creatorShell('affiliate',html)),url);
   if(role==='artist'&&url.searchParams.get('tab')!=='finance'){const target=new URL(url);target.pathname='/workspace';target.searchParams.set('tab','affiliate');navigate(target.href,{replace:true});return;}
-  const child=wrapView(view,html=>role==='artist'?creatorShell('affiliate',html.replace(/<h1(\s[^>]*)?>/g,'<h2$1>').replaceAll('</h1>','</h2>')):listenerNavigation('affiliate')+html.replace('<h2>Affiliate Dashboard</h2>','<h1>Affiliate Dashboard</h1>'));
+  const child=wrapView(view,html=>role==='artist'?creatorShell('affiliate',html.replace(/<h1(\s[^>]*)?>/g,'<h2$1>').replaceAll('</h1>','</h2>')):listenerNavigation('affiliate',resolveAccountRole(session,role,activeAuthRole))+html.replace('<h2>Affiliate Dashboard</h2>','<h1>Affiliate Dashboard</h1>'));
   if(url.searchParams.get('tab')==='finance'){
     if(session.launch?.affiliate_enabled===false)return affiliateDashboard(child,url,dashboardContext(role));
     return affiliateFinancePage(child,{...dashboardContext(role),api:(path,...args)=>api(path+(path.includes('?')?'&':'?')+'role='+role,...args),heading,notice,buttonLink});
@@ -597,7 +599,7 @@ function accountRolesContext(){return {api,session,e,heading,notice,buttonLink,b
 async function accountSettings(view,url) {
   if(url.searchParams.get('tab')==='roles')return accountRolesPage(view,url,accountRolesContext());
   if(url.searchParams.get('tab')==='security')return accountSecurityPage(view,url,accountSecurityContext());
-  const role=url.searchParams.get('role')||(url.searchParams.get('tab')==='notifications'&&session.listener?'listener':activeAuthRole&&session[activeAuthRole]?activeAuthRole:session.artist?'artist':'listener');
+  const role=resolveAccountRole(session,url.searchParams.get('role'),activeAuthRole);
   const isListener=role==='listener',u=['artist','listener'].includes(role)?session[role]:null;
   if(!u)return join(view,new URL('/join?role='+encodeURIComponent(role),location.origin));
   if(activeAuthRole!==role){activeAuthRole=role;try{sessionStorage.setItem('lae_active_role',role);}catch{}await refreshSession();}

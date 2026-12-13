@@ -21,3 +21,9 @@ test('canonical package and role-link navigation carries the stored referral int
  rememberReferral(new URL('https://lae-music.com/start?product=growth&ref=824'),storage,1000);
  for(const path of ['/workspace?tab=subscription&view=packages','/workspace?tab=settings&view=roles']){const target=new URL(path,'https://lae-music.com');rememberReferral(target,storage,1001);assert.equal(target.searchParams.get('ref'),'824');assert.equal(target.searchParams.get('product'),'growth');}
 });
+
+test('account destinations choose an existing signed-in role and preserve explicit owned roles',async()=>{
+ const {resolveAccountRole,listenerNavigation}=await import(moduleURL),artist={artist:{id:7}},listener={listener:{id:17}},both={...artist,...listener};
+ for(const [session,requested,active,expected]of [[artist,'listener','listener','artist'],[listener,'artist','artist','listener'],[both,'listener','artist','listener'],[both,'artist','listener','artist'],[both,null,'listener','listener'],[artist,'admin',null,'artist'],[{admin:true},'admin',null,'listener'],[{},'artist',null,'artist'],[{},'listener',null,'listener']])assert.equal(resolveAccountRole(session,requested,active),expected);
+ const html=listenerNavigation('library','artist');assert(html.includes('href="/workspace?tab=notifications"'));assert(html.includes('href="/workspace?tab=settings"'));assert(!html.includes('/account?tab=notifications&role=listener'));assert(listenerNavigation().includes('/account?tab=notifications&role=listener'));
+});
