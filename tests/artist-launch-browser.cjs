@@ -35,7 +35,7 @@ const {runtime}=require('./runtime.cjs'),{launchBrowser}=require('./browser-engi
    if(p==='/api/music/upload/file'||p==='/api/music/upload/finish')return send({ok:true,status:'published'});
    const r=await app.request(req.url().slice(origin.length));return route.fulfill({status:r.status,headers:r.headers,body:r.body});
   });
-  await visit('/studio?artist=1');await page.locator('#studio-form').waitFor();
+  await visit('/studio?artist=1');await page.getByRole('tab',{name:'Music',exact:true}).click();await page.locator('#studio-form').waitFor();await page.locator('#studio-form [name=rights]').check();
   assert(await page.locator('#generate-lyrics').isEnabled(),'owner lyrics button accepts an unlimited wallet');
   assert(await page.locator('#studio-form button[type=submit]').isEnabled(),'owner music button accepts an unlimited allowance');
   assert(await page.getByText('Unlimited',{exact:true}).count()>=2);
@@ -52,8 +52,8 @@ const {runtime}=require('./runtime.cjs'),{launchBrowser}=require('./browser-engi
   await page.locator('[name=uploadCode]').fill('A'.repeat(36));assert(await page.getByRole('button',{name:'Upload & publish',exact:true}).isEnabled());
   await visit('/workspace?tab=purchases');await page.getByRole('heading',{name:'Every purchase, in view.',exact:true}).waitFor();
   assert(await page.getByRole('heading',{name:'Free generation',exact:true}).isVisible());assert(await page.locator('#prepare-generation-purchase').isDisabled());
-  await visit('/studio?artist=1');await page.locator('#studio-form').waitFor();assert(await page.locator('#studio-form button[type=submit]').isEnabled());
-  remaining=0;await page.reload();await page.waitForLoadState('networkidle');await page.locator('#studio-form').waitFor();assert(await page.locator('#studio-form button[type=submit]').isDisabled());
+  await visit('/studio?artist=1');await page.getByRole('tab',{name:'Music',exact:true}).click();await page.locator('#studio-form').waitFor();await page.locator('#studio-form [name=rights]').check();assert(await page.locator('#studio-form button[type=submit]').isEnabled());
+  remaining=0;await page.reload();await page.waitForLoadState('networkidle');await page.getByRole('tab',{name:'Music',exact:true}).click();await page.locator('#studio-form').waitFor();await page.locator('#studio-form [name=rights]').check();assert(await page.locator('#studio-form button[type=submit]').isDisabled());
   actor='anonymous';remaining=1;await visit('/start?product=starter&ref=9');await page.getByRole('link',{name:'Try one free generation',exact:true}).waitFor();
   await page.getByRole('link',{name:'Try one free generation',exact:true}).click();await page.locator('#auth-form [name=name]').waitFor();
   assert.equal(new URL(page.url()).searchParams.get('ref'),'9');

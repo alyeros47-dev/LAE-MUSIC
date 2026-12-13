@@ -31,7 +31,7 @@ async function main(){
    let local,created=false;try{
     stage='restore-container';await command(['run','-d','--name',name,'-p','127.0.0.1:55439:5432','-e','POSTGRES_PASSWORD','-e','POSTGRES_DB=lae_restore',image],{env:{POSTGRES_PASSWORD:password}});created=true;
     local=new Pool({connectionString:'postgres://postgres:'+password+'@127.0.0.1:55439/lae_restore',max:2});let ready=false;for(let n=0;n<30;n++){try{await local.query('SELECT 1');ready=true;break;}catch{await new Promise(r=>setTimeout(r,1000));}}if(!ready)throw Error('Restore database unavailable');
-    stage='restore-dump';await command(['exec','-i',name,'pg_restore','--username=postgres','--dbname=lae_restore','--no-owner','--no-acl','--exit-on-error','--single-transaction'],{input:dump});
+    stage='restore-dump';await command(['exec','-i',name,'pg_restore','--username=postgres','--dbname=lae_restore','--no-owner','--no-acl','--clean','--if-exists','--exit-on-error','--single-transaction'],{input:dump});
     stage='compare-restored-records';if(JSON.stringify(await fingerprint(local))!==JSON.stringify(original))throw Error('Restored records differ from backup');
     const versions=(await local.query('SELECT version FROM platform_migrations ORDER BY version')).rows.map(x=>x.version),policies=(await local.query('SELECT revision FROM partner_policy_revisions ORDER BY revision')).rows.map(x=>x.revision);
     stage='rehearse-migration';report.migrations=await require('../lib/migrations').migrate(local);
