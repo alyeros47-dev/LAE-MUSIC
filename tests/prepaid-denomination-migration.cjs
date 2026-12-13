@@ -25,15 +25,15 @@ const fs=require('node:fs'),crypto=require('node:crypto'),assert=require('node:a
   for(const state of ['reserved','completed','restored'])await pool.query('INSERT INTO prepaid_usage(reference,artist_id,order_id,state) VALUES($1,$2,$3,$1)',[state,id,orders[0]]);
   const tables=['commerce_orders','commerce_receipts','prepaid_settings','prepaid_order_terms','prepaid_lots','prepaid_usage'],before={};
   for(const table of tables)before[table]=(await pool.query('SELECT * FROM '+table+' ORDER BY 1')).rows;
-  assert.deepEqual(await require('../lib/migrations').migrate(pool),['047-music-credit-denomination.sql']);
+  assert.deepEqual(await require('../lib/migrations').migrate(pool),['047-music-credit-denomination.sql','048-credit-processing-charges.sql']);
   for(const table of tables){const after=(await pool.query('SELECT * FROM '+table+' ORDER BY 1')).rows.map(row=>{const {customer_credit_quantity,customer_credit_amount,...old}=row;return old;});assert.deepEqual(after,before[table],table+' historical values changed');}
   const wallet=await require('../lib/prepaid-credits').wallet(pool,id);assert.equal(wallet.available,200);assert.equal(wallet.remaining_generations,8);assert.equal(wallet.lots.find(l=>l.order_id===orders[1]).expired,true);
   assert.equal((await pool.query('SELECT customer_credit_quantity FROM prepaid_order_terms WHERE order_id=$1',[orders[2]])).rows[0].customer_credit_quantity,75);
   assert.deepEqual((await pool.query('SELECT DISTINCT customer_credit_amount FROM prepaid_usage')).rows,[{customer_credit_amount:25}]);
   assert.deepEqual(await require('../lib/migrations').migrate(pool),[]);assert.equal((await require('../lib/prepaid-credits').wallet(pool,id)).available,200);
-  await pool.query(fs.readFileSync('feature-migrations/047-music-credit-denomination.down.sql','utf8'));
+  await pool.query(fs.readFileSync('feature-migrations/048-credit-processing-charges.down.sql','utf8'));await pool.query(fs.readFileSync('feature-migrations/047-music-credit-denomination.down.sql','utf8'));
   for(const table of tables)assert.deepEqual((await pool.query('SELECT * FROM '+table+' ORDER BY 1')).rows,before[table]);
-  assert.deepEqual(await require('../lib/migrations').migrate(pool),['047-music-credit-denomination.sql']);assert.equal((await require('../lib/prepaid-credits').wallet(pool,id)).available,200);
+  assert.deepEqual(await require('../lib/migrations').migrate(pool),['047-music-credit-denomination.sql','048-credit-processing-charges.sql']);assert.equal((await require('../lib/prepaid-credits').wallet(pool,id)).available,200);
   console.log('PASS old paid, pending, expired, reserved, completed and restored entitlements convert 1:25 exactly once; amounts/expiry/receipts unchanged; lossless rollback and reapply.');
  }finally{await pool.end();await control.query('DROP SCHEMA '+schema+' CASCADE');await control.end();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

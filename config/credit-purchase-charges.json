@@ -1,0 +1,15 @@
+{
+  "revision": "credit-processing-2026-12-13-v1",
+  "enabled": true,
+  "kind": "prepaid_generation_credits",
+  "provider": "monnify",
+  "currency": "NGN",
+  "basis_points": 150,
+  "cap_minor": 200000,
+  "vat_basis_points": 750,
+  "customer_bears_processing_cost": true,
+  "merchant_fee_handling": "merchant_deduction_verified",
+  "verified_on": "2026-12-13",
+  "verification_run": "49146322087",
+  "source": "https://monnify.com/pricing/"
+}
