@@ -1,6 +1,25 @@
 // Artist editing/upload presentation. Existing authenticated APIs own validation and publishing.
 function styles(){if(document.querySelector('link[href="/web/artist-interface.css"]'))return;const link=document.createElement('link');link.rel='stylesheet';link.href='/web/artist-interface.css';document.head.append(link);}
 const photoIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h4l2-3h4l2 3h4v15H4z"/><circle cx="12" cy="13" r="4"/></svg>';
+// Android gallery/content-provider handles can stop being readable while a long
+// audio upload is in flight. Read both selections before making any requests,
+// and send owned bytes rather than reopening the gallery File during each PUT.
+export function captureUploadFiles(form){
+ const selected=new WeakMap();
+ function capture(file,kind){
+  if(!file)return null;
+  if(!selected.has(file))selected.set(file,(async()=>{
+   try{const bytes=await file.arrayBuffer();if(bytes.byteLength!==file.size)throw Error('Incomplete file');return {bytes};}
+   catch{return {error:'Could not read the '+(kind==='audio'?'audio file':'artwork')+' from your gallery. Select that file again, then retry Upload & publish.'};}
+  })());
+  return selected.get(file);
+ }
+ for(const kind of ['audio','cover']){
+  const input=form.elements[kind];
+  input.addEventListener('change',()=>{const file=input.files[0],limit=(kind==='audio'?30:3)*1024*1024;if(file&&file.size>0&&file.size<=limit)capture(file,kind);});
+ }
+ return async(file,kind)=>{const saved=await capture(file,kind);if(saved.error)throw Error(saved.error);return saved.bytes;};
+}
 export function artistProfileMarkup({e,artist,id}){
  styles();
  return `<section class="compact-artist-page" aria-labelledby="artist-profile-title"><a class="artist-back" href="/workspace?tab=settings&view=account" data-nav>← Account Settings</a><h1 id="artist-profile-title">Artist Profile</h1><form id="profile-form"><div class="artist-photo-control"><img id="artist-profile-preview" class="compact-artist-avatar" src="/api/artist/photo?id=${e(id)}" alt="Artist profile photo" data-fallback><label class="artist-photo-action" for="artist-profile-photo">${photoIcon}Change Profile Photo</label><input class="sr-only" id="artist-profile-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="artist-photo-help"><small id="artist-photo-help">JPEG, PNG or WebP · up to 700 KB</small><p id="artist-photo-status" class="artist-form-status" role="status"></p></div><label>Artist name<input name="display_name" value="${e(artist.display_name)}" minlength="2" maxlength="100" autocomplete="nickname" required></label><label>Biography<textarea name="bio" aria-label="Biography" maxlength="1200" rows="4">${e(artist.bio||'')}</textarea></label><button class="button" type="submit">Save Profile</button><p class="form-status" role="status"></p></form></section>`;
