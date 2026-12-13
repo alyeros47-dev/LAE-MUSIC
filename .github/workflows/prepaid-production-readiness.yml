@@ -1,0 +1,28 @@
+name: Read-only prepaid production readiness
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  readiness:
+    if: github.repository == 'alyeros47-dev/LAE-MUSIC' && github.ref == 'refs/heads/feature/prepaid-credits-lifetime-affiliates'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --omit=dev
+      - name: Verify existing paid receipt and provider balance without writes
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+        run: node scripts/prepaid-production-readiness.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: encrypted-prepaid-production-readiness
+          path: artifacts/prepaid-readiness/report.encrypted.json
+          retention-days: 7
