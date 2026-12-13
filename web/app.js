@@ -683,7 +683,7 @@ $('global-search').onsubmit=event=>{event.preventDefault();navigate('/discover?q
 window.addEventListener('popstate',()=>route(true));
 window.addEventListener('hashchange',()=>{captureAccountLink();captureOperatorInvite();route();});
 async function route(focus=false){
- document.body.classList.remove('music-credits-view');
+ document.body.classList.remove('music-credits-view','finance-view');document.getElementById('finance-detail')?.close();
   const token=++routeVersion,url=new URL(location.href),view={active:()=>token===routeVersion,set:html=>{if(token!==routeVersion)return false;$('page').innerHTML='<div class="page-content">'+html+'</div>';currencyDisplay.paint();hideInactiveFeatures($('page'),visibleFeatures);return true;}};
   rememberReferral(url);if(url.href!==location.href)history.replaceState({},'',url.pathname+url.search+url.hash);
   if(publicContentPaths.includes(url.pathname)){

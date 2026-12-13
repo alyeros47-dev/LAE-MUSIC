@@ -1,5 +1,7 @@
 # Music Credits — final visual inspection
 
+Superseded visually by the later [reference-based finance dashboards](REFERENCE-FINANCE-DASHBOARDS-INSPECTION.md). The financial protections below remain.
+
 Status: inspection only. No production deployment, database migration, pricing change or financial activation is performed by this visual update.
 
 - [Music Credits](https://lae-music-dashboard-inspection.onrender.com/inspection?role=artist&next=credits)
