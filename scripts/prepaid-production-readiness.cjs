@@ -29,6 +29,7 @@ async function main(){
  if(adapter.configured&&reference){try{const p=await adapter.retrievePayment(reference);report.monnify.verified_receipt_retrieved=p.status==='paid'&&p.currency==='NGN'&&p.merchantId===adapter.merchantId;report.monnify.receipt_currency=p.currency;report.monnify.receipt_status=p.status;}catch{report.monnify.verification_error=true;}}
  try{report.provider_balance=await require('../lib/prepaid-provider').balance({env});}catch{report.provider_balance={unavailable:true};}
  report.payout_controls=require('../config/affiliate-payouts.json');
+ report.payout_readiness=await require('./inspect-monnify-disbursements.cjs').inspect({key:process.env.RENDER_API_KEY});
  const key=crypto.randomBytes(32),iv=crypto.randomBytes(12),cipher=crypto.createCipheriv('aes-256-gcm',key,iv),data=Buffer.concat([cipher.update(JSON.stringify(report)),cipher.final()]),wrapped=crypto.publicEncrypt({key:fs.readFileSync('scripts/prepaid-audit-public.pem'),oaepHash:'sha256',padding:crypto.constants.RSA_PKCS1_OAEP_PADDING},key);
  fs.mkdirSync('artifacts/prepaid-readiness',{recursive:true});fs.writeFileSync('artifacts/prepaid-readiness/report.encrypted.json',JSON.stringify({key:wrapped.toString('base64'),iv:iv.toString('base64'),tag:cipher.getAuthTag().toString('base64'),ciphertext:data.toString('base64')}));
  console.log('Read-only production readiness check completed. Encrypted report saved; no credentials, personal records or production mutations.');

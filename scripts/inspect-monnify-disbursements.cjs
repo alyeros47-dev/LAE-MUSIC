@@ -21,7 +21,7 @@ async function inspect({key=process.env.RENDER_API_KEY,fetcher=fetch}={}){
   try{
    const auth=await query('/api/v1/auth/login','Basic '+Buffer.from(apiKey+':'+secret).toString('base64'),'POST');item.authentication_verified=auth.ok&&typeof auth.data?.accessToken==='string';if(!item.authentication_verified)continue;
    const bearer='Bearer '+auth.data.accessToken;
-   const listing=await query('/api/v2/disbursements/single/transactions?pageNo=0&pageSize=1',bearer);item.transfer_listing_accessible=listing.ok;item.listing_http_status=listing.http;
+   const listing=await query('/api/v2/disbursements/single/list?pageNo=0&pageSize=1',bearer);item.transfer_listing_accessible=listing.ok;item.listing_http_status=listing.http;
    if(item.wallet_configured){const balance=await query('/api/v2/disbursements/wallet-balance?accountNumber='+encodeURIComponent(wallet),bearer);item.wallet_read_verified=balance.ok;item.wallet_http_status=balance.http;item.wallet_has_funds=balance.ok&&Number(balance.data?.availableBalance)>0;}
    item.live_transfer_permission_proven=false;
    if(mode==='live'){
