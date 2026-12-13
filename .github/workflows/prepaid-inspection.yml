@@ -8,11 +8,25 @@ on:
         description: Verify the existing production accounts without mutations or paid requests
         type: boolean
         default: false
+      production_operation:
+        description: Owner-authorized production backup, activation or verification
+        type: choice
+        options: ['', backup, activate, verify]
+        default: ''
+      production_baseline:
+        description: Expected live commit before backup
+        type: string
+        default: ''
+      backup_run:
+        description: Successful exact-candidate backup and migration rehearsal run
+        type: string
+        default: ''
 permissions:
   contents: read
+  actions: read
 jobs:
   financial-and-interface-checks:
-    if: github.event_name != 'workflow_dispatch' || !inputs.read_only_readiness
+    if: github.event_name != 'workflow_dispatch' || (!inputs.read_only_readiness && inputs.production_operation == '')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -48,7 +62,7 @@ jobs:
   read-only-existing-financial-inventory:
     runs-on: ubuntu-latest
     timeout-minutes: 4
-    if: github.event_name == 'workflow_dispatch' && !inputs.read_only_readiness && github.ref == 'refs/heads/feature/prepaid-credits-lifetime-affiliates'
+    if: github.event_name == 'workflow_dispatch' && !inputs.read_only_readiness && inputs.production_operation == '' && github.ref == 'refs/heads/feature/prepaid-credits-lifetime-affiliates'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -65,6 +79,37 @@ jobs:
           name: encrypted-prepaid-private-inventory
           path: artifacts/prepaid-private-audit/inventory.encrypted.json
           retention-days: 7
+  production-credit-release:
+    if: github.event_name == 'workflow_dispatch' && inputs.production_operation != '' && github.repository == 'alyeros47-dev/LAE-MUSIC'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: lae-production-financial-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --omit=dev
+      - name: Execute the authorized financial release operation
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          LAE_CREDIT_RELEASE_OPERATION: ${{ inputs.production_operation }}
+          LAE_CREDIT_RELEASE_BASELINE: ${{ inputs.production_baseline }}
+          LAE_CREDIT_BACKUP_RUN: ${{ inputs.backup_run }}
+        run: node scripts/production-credit-release.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: encrypted-production-credit-release
+          path: artifacts/production-credit-release
+          retention-days: 30
   read-only-production-readiness:
     if: github.event_name == 'workflow_dispatch' && inputs.read_only_readiness && github.ref == 'refs/heads/feature/prepaid-credits-lifetime-affiliates'
     runs-on: ubuntu-latest

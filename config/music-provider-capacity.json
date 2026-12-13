@@ -1,0 +1,8 @@
+{
+  "model": "sonic-v6",
+  "api_units_per_request": 20,
+  "safety_requests": 5,
+  "verification_minutes": 30,
+  "documentation": "https://docs.musicapi.ai/credits-usage-guide.md",
+  "verified_on": "2026-12-13"
+}

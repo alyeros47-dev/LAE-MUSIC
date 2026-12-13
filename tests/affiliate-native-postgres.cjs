@@ -85,6 +85,11 @@ test('original-currency commissions and database-connected withdrawals',{skip:pr
    const statement=(await pool.query("SELECT * FROM affiliate_native_team_statements WHERE artist_id=$1 AND currency='NGN'",[leader])).rows;assert.equal(statement.length,1);assert.equal(Number(statement[0].bonus_minor),6098);const lots=(await pool.query("SELECT amount_minor,payable_minor,currency FROM affiliate_native_earnings WHERE artist_id=$1 AND source_kind='premium_team' ORDER BY id",[leader])).rows;assert.equal(lots.length,2);assert(lots.every(n=>n.currency==='NGN'&&Number(n.amount_minor)===3050&&Number(n.payable_minor)===3049));assert.equal(require('../lib/partner-policy').teamRate('artist',framework.ARTIST_REVISION),0);
   });
   await t.test('native USD sources are never converted or sent through the NGN provider',async()=>{const usd=await artist({recipient:leader,currency:'USD',gross:2000});assert.equal(Number(usd.earning.amount_minor),400);const before=initiations;await assert.rejects(payouts.releaseFunding(principal,usd.earning.id,key()),e=>e.status===503);await assert.rejects(payouts.request(leader,key(),{currency:'USD',amount_minor:400}),e=>e.status===409);assert.equal(initiations,before);});
+  await t.test('pending live disbursements return a transaction-specific message without reserving funds or leaking configuration',async()=>{
+   const live=create({provider:{...provider,mode:'live'},config:{...config,enabled:false}}),before=initiations;
+   const wallet=await live.wallet(sponsor);assert.equal(wallet.withdrawal_available,false);for(const field of ['mode','provider_configured','payout_wallet_configured','live_transfers_enabled'])assert(!Object.hasOwn(wallet,field));
+   await assert.rejects(live.request(sponsor,key(),{currency:'NGN',amount_minor:500000}),e=>e.status===409&&e.message==='Your withdrawal cannot be processed right now. Please try again later.');assert.equal(initiations,before);
+  });
   assert.deepEqual((await pool.query('SELECT * FROM finance_transfers WHERE id=$1',[historical[0].id])).rows[0],historical[0]);
  }finally{global.fetch=originalFetch;await pool.end();await control.query('DROP SCHEMA '+schema+' CASCADE');await control.end();}
 });

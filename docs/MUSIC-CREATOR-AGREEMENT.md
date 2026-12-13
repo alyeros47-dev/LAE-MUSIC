@@ -1,10 +1,10 @@
 # LAE-MUSIC Music Creator Agreement
 
-Version: 2026-12-13-v5
+Version: 2026-12-13-v6
 
 ## Your membership
 
-Annual Studio artist packages and their existing generation and publishing entitlements remain governed by the terms recorded for each purchase. Starter ($6: 3 generations, up to 6 tracks), Growth ($10: 6 generations, up to 12 tracks) and Premium ($20: 15 generations, up to 30 tracks) retain their recorded terms for existing purchases. Previously purchased Generation Packs retain their original quantities and contractual validity. Music generation uses the existing provider and its returned song versions. Confirmed platform or provider failures restore the reserved allowance under the existing review procedures; uncertain provider acceptance remains reserved for reconciliation rather than risking a duplicate request.
+Existing artist packages and previously purchased Generation Packs retain their generation quantities, publishing entitlements and contractual validity recorded at purchase. New music-generation credits require no artist membership. A standard generation includes the song versions returned by the provider. Confirmed platform or provider failures restore the reserved allowance under the existing review procedures; uncertain provider acceptance remains reserved for reconciliation to avoid a duplicate request.
 
 ## New prepaid music credits
 
@@ -20,7 +20,7 @@ Studio recordings must be linked to your completed generation record and account
 
 ## Renewal and expiry
 
-Membership lasts one year. An early renewal begins after the current paid term; a renewal after expiry begins when fulfilled. New generation and publishing require an active membership and available allowance. If membership expires, existing published songs remain available and eligible streaming activity may continue earning royalties. Dashboard access, account records and existing earnings remain accessible. Expiry does not delete songs or waive content rules. Included allowances belong to the relevant membership year. Unused purchased additional generations remain recorded and can be used after renewal; an active membership is required. Previously recorded benefits are preserved. These annual-membership requirements apply to annual membership allowances. Separately granted launch benefits and the separate Generation Pack use their own verified allowances; they do not require purchasing or renewing an annual membership.
+Membership lasts one year. An early renewal begins after the current paid term; a renewal after expiry begins when fulfilled. Using annual membership allowances and publishing under that membership requires an active membership and available allowance. Separately purchased prepaid music credits can be used without an annual membership and retain their own expiry dates. If membership expires, existing published songs remain available and eligible streaming activity may continue earning royalties. Dashboard access, account records and existing earnings remain accessible. Expiry does not delete songs or waive content rules. Included allowances belong to the relevant membership year. Unused purchased additional generations remain recorded and can be used after renewal; an active membership is required. Previously recorded benefits are preserved. These annual-membership requirements apply to annual membership allowances. Separately granted launch benefits and the separate Generation Pack use their own verified allowances; they do not require purchasing or renewing an annual membership.
 
 ## Royalties and renewal deductions
 
