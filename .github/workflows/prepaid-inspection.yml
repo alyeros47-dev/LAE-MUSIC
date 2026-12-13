@@ -37,6 +37,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: node tests/prepaid-migration.cjs && node tests/prepaid-denomination-migration.cjs && node --test tests/prepaid-credits-postgres.cjs
+      - run: node --test tests/monnify-postgres.cjs tests/monnify-reconciliation-postgres.cjs
       - run: npx playwright install --with-deps chromium
       - run: node tests/prepaid-browser.cjs && node tests/studio-interface-browser.cjs && node tests/artist-interface-browser.cjs && npm run test:player:browser
       - uses: actions/upload-artifact@v4

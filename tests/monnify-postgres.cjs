@@ -74,5 +74,39 @@ test('Monnify isolated database integration; mocked network does not prove live 
    const artistPay=await api('/api/platform/checkout',{quote_id:artistQuote.data.quote.id},artist.cookie);assert.equal(artistPay.status,202,JSON.stringify(artistPay.data));paid(artistPay.data.checkout);
    const artistVerified=await api('/api/platform/payments/checkouts/'+artistPay.data.checkout.id+'/verify',{},artist.cookie);assert.equal(artistVerified.status,200,JSON.stringify(artistVerified.data));assert.equal(artistVerified.data.checkout.status,'paid');
   });
+  await t.test('credit referral checkout uses the real Monnify adapter and delivers once through webhook or recovery',async()=>{
+   const C=require('../lib/prepaid-credits'),owner={type:'admin',id:'isolated-owner'};
+   await pool.query("UPDATE commerce_orders SET status='cancelled' WHERE status='pending'");
+   await C.saveSettings(pool,owner,{enabled:true,unit_minor:75,minimum_quantity:2,validity_days:30,direct_percent:20,referral_days:90,transition_approved:true,reason:'Isolated Monnify credit integration test'},key());
+   await C.saveCapacity(pool,owner,{remaining_requests:1000,safety_requests:10,valid_until:new Date(Date.now()+3600000).toISOString(),evidence:'Isolated provider capacity fixture; no paid generation'},key());
+   async function creditCheckout(user,quantity){
+    const order=await api('/api/platform/credits/purchase',{quantity,settings_id:String((await C.settings(pool)).id),validity_accepted:true},user.cookie);assert.equal(order.status,201,JSON.stringify(order.data));
+    const quote=await api('/api/platform/payments/quote',{order_id:order.data.id,provider:'monnify',currency:'NGN'},user.cookie);assert.equal(quote.status,201,JSON.stringify(quote.data));
+    const checkout=await api('/api/platform/checkout',{quote_id:quote.data.quote.id},user.cookie);assert.equal(checkout.status,202,JSON.stringify(checkout.data));
+    return {order:order.data,checkout:checkout.data.checkout};
+   }
+   const qualifying=await creditCheckout(artist,50);paid(qualifying.checkout);assert.equal((await webhook(qualifying.checkout)).status,200);
+   await pool.query('UPDATE creators SET email_verified_at=NOW() WHERE id=$1',[artist.id]);
+   // Successful generation is fixture evidence; the real provider handler is tested separately.
+   await pool.query("INSERT INTO sonic_test_tasks(task_id,creator_id,status) VALUES('monnify_credit_qualification',$1,'succeeded')",[artist.id]);
+   const active=await api('/api/platform/direct-affiliate/activate',{accepted:true,terms_version:C.TERMS},artist.cookie);assert.equal(active.status,200,JSON.stringify(active.data));
+   const reg=await api('/api/register',{name:'Referred credit customer',email:'referred-credit@monnify.invalid',country:'Nigeria',password:'MonnifyFixturePass123',confirmPassword:'MonnifyFixturePass123',plan:'starter',ref:active.data.code});assert.equal(reg.status,201,JSON.stringify(reg.data));
+   const buyer={id:reg.data.user.id,cookie:reg.cookie};assert.equal(String((await pool.query('SELECT referrer_id FROM prepaid_referrals WHERE artist_id=$1',[buyer.id])).rows[0].referrer_id),String(artist.id));
+   const purchase=await creditCheckout(buyer,75);assert.equal((await C.wallet(pool,buyer.id)).available,0);
+   const event=notification(purchase.checkout);assert.equal((await api('/api/platform/payments/webhooks/monnify',event.raw,undefined,key(),{'monnify-signature':'0'.repeat(128)})).status,401);
+   paid(purchase.checkout);const p=transactions.get(purchase.checkout.reference),correct=p.amountPaid;p.amountPaid='0.01';await webhook(purchase.checkout,{fixtureWrongAmount:true});assert.equal((await C.wallet(pool,buyer.id)).available,0);p.amountPaid=correct;
+   assert.equal((await webhook(purchase.checkout)).status,200);assert.equal((await webhook(purchase.checkout)).status,200);assert.equal((await C.wallet(pool,buyer.id)).available,75);
+   const commissions=(await pool.query('SELECT * FROM affiliate_native_earnings WHERE order_id=$1',[purchase.order.id])).rows;assert.equal(commissions.length,1);assert.equal(String(commissions[0].artist_id),String(artist.id));assert.equal(commissions[0].currency,'NGN');assert.equal(Number(commissions[0].amount_minor),Math.round(Number(p.amount)*100*.2));assert.equal(commissions[0].status,'pending');
+   // A repeat purchase after a fresh server/session uses database attribution,
+   // with no referral cookie or code supplied at checkout.
+   app=await runtime({pool,env,legacyLaunchFixture:false});
+   const retry=await creditCheckout(buyer,50);paid(retry.checkout);
+   const makeWorker=()=>require('../lib/payments/monnify-reconciliation').create({pool,enabled:()=>true,verify:()=>{throw Error('No pending listener fixtures expected');},verifyArtist:(id,attempt)=>require('../lib/payments/monnify-runtime').create({pool,env,controlled:true}).checkout.reconcile(id,attempt)});
+   assert.deepEqual(await makeWorker().runOnce(),{checked:1,confirmed:1});assert.equal((await C.wallet(pool,buyer.id)).available,125);assert.equal((await pool.query('SELECT * FROM prepaid_commissions WHERE order_id=$1',[retry.order.id])).rowCount,1);
+   assert.deepEqual(await makeWorker().runOnce(),{checked:0,confirmed:0});assert.equal((await C.wallet(pool,buyer.id)).available,125);
+   const unpaid=await creditCheckout(buyer,50),mismatch=await creditCheckout(buyer,50);paid(mismatch.checkout);transactions.get(mismatch.checkout.reference).amountPaid='0.01';
+   assert.deepEqual(await makeWorker().runOnce(),{checked:2,confirmed:0});assert.equal((await C.wallet(pool,buyer.id)).available,125);
+   for(const o of [unpaid.order,mismatch.order]){assert.equal((await pool.query('SELECT 1 FROM prepaid_lots WHERE order_id=$1',[o.id])).rowCount,0);assert.equal((await pool.query('SELECT 1 FROM prepaid_commissions WHERE order_id=$1',[o.id])).rowCount,0);}
+  });
  }finally{Object.assign(policy,savedPolicy);global.fetch=original;await pool.end();await control.query('DROP SCHEMA '+schema+' CASCADE');await control.end();}
 });
