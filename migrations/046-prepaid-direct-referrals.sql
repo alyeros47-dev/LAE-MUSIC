@@ -45,7 +45,7 @@ CREATE INDEX prepaid_usage_lot ON prepaid_usage(order_id,state);
 CREATE TABLE prepaid_affiliates (
  artist_id BIGINT PRIMARY KEY REFERENCES creators(id),code TEXT NOT NULL UNIQUE,
  terms_version TEXT NOT NULL,accepted_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
- qualifying_order_id UUID NOT NULL REFERENCES prepaid_lots(order_id),qualifying_reference TEXT NOT NULL REFERENCES prepaid_usage(reference)
+ qualifying_order_id UUID NOT NULL REFERENCES prepaid_lots(order_id),qualifying_task_reference TEXT NOT NULL REFERENCES sonic_test_tasks(task_id)
 );
 CREATE TRIGGER prepaid_affiliates_immutable BEFORE UPDATE OR DELETE ON prepaid_affiliates FOR EACH ROW EXECUTE FUNCTION lae_reject_history_mutation();
 CREATE TABLE prepaid_referrals (
