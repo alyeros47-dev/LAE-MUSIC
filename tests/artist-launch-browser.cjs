@@ -38,7 +38,7 @@ const {runtime}=require('./runtime.cjs'),{launchBrowser}=require('./browser-engi
   await visit('/studio?artist=1');await page.getByRole('tab',{name:'Music',exact:true}).click();await page.locator('#studio-form').waitFor();await page.locator('#studio-form [name=rights]').check();
   assert(await page.locator('#generate-lyrics').isEnabled(),'owner lyrics button accepts an unlimited wallet');
   assert(await page.locator('#studio-form button[type=submit]').isEnabled(),'owner music button accepts an unlimited allowance');
-  assert(await page.getByText('Unlimited',{exact:true}).count()>=2);
+  assert.equal(await page.locator('#studio-music-balance').innerText(),'Unlimited generations');assert.match(await page.locator('#studio-lyrics-balance').textContent(),/Unlimited/);
   await visit('/workspace?tab=purchases');await page.getByRole('heading',{name:'Every purchase, in view.',exact:true}).waitFor();
   assert(await page.getByRole('heading',{name:'Owner — unlimited',exact:true}).isVisible());assert(await page.locator('#prepare-generation-purchase').isDisabled());
   await visit('/workspace?tab=upload');await page.locator('#upload-form').waitFor();
