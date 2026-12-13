@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-12-v4",
+  "version": "2026-12-13-v5",
   "title": "LAE-MUSIC Music Creator Agreement",
   "sections": [
     {
@@ -8,7 +8,7 @@
     },
     {
       "title": "New prepaid music credits",
-      "text": "New prepaid music generation credits require no compulsory subscription, automatic billing or automatic renewal. The unit price, minimum quantity, quantity purchased and validity period are disclosed and recorded before payment. Each purchase has its own expiry, initially 30 days after successful verified payment. Unused credits expire without rollover; another purchase does not extend an earlier expiry. The system reserves a credit when a generation starts and consumes the earliest-expiring available purchase first. A successful standard music generation uses one LAE-MUSIC credit, including the song versions returned by the provider. LAE-MUSIC credits are not MusicAPI.ai API credits. Existing companion lyrics allowances remain separate from music-generation deductions. New terms and price changes apply only to future purchases. Previously purchased benefits retain their original contractual terms. Music publishing continues under the existing artist publishing entitlements; buying generation credits does not silently change those memberships."
+      "text": "New prepaid music generation credits require no compulsory subscription, automatic billing or automatic renewal. The unit price, minimum quantity, quantity purchased and validity period are disclosed and recorded before payment. Each purchase has its own expiry, initially 30 days after successful verified payment. Unused credits expire without rollover; another purchase does not extend an earlier expiry. The system reserves 25 LAE-MUSIC credits when a generation starts and consumes the earliest-expiring available purchase first. A successful standard music generation uses 25 LAE-MUSIC credits, including the song versions returned by the provider. LAE-MUSIC credits are not MusicAPI.ai API credits. Existing companion lyrics allowances remain separate from music-generation deductions. The current price is $0.75 per generation ($0.03 per LAE-MUSIC credit), with a minimum purchase of 50 credits. Custom purchases are multiples of 25. Payment-provider charges, where permitted, are separate and excluded from affiliate commission. An existing one-generation credit entitlement is displayed as 25 LAE-MUSIC credits without changing its generation allowance, expiry or original price. New terms and price changes apply only to future purchases. Previously purchased benefits retain their original contractual terms. Music publishing continues under the existing artist publishing entitlements; buying generation credits does not silently change those memberships."
     },
     {
       "title": "Your creative contributions",

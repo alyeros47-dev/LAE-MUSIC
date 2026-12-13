@@ -18,8 +18,8 @@ These links choose labelled sample accounts. Financial examples, provider balanc
 
 ## Implemented
 
-- One standard music request costs one customer generation credit, including the provider's returned song versions. MusicAPI API units remain a distinct administrative measure.
-- Initial selling price: 75 US cents per credit; minimum two. Quick choices 2/3/5/10/20/50/100 and custom whole-number quantities. The existing five-requests-per-24-hours Studio limit is retained and disclosed. Purchase limits consider that limit and overlapping credit commitments as well as global provider capacity. Amounts are calculated on the server in integer minor units.
+- One standard music request costs 25 LAE-MUSIC customer credits, including the provider's returned song versions. MusicAPI API units remain a distinct administrative measure.
+- Initial selling price: 75 US cents per generation, equivalent to 3 US cents per customer credit; minimum 50 credits (two generations). Quick credit quantities 50/75/125/250/500/1,250/2,500 represent 2/3/5/10/20/50/100 generations. Custom quantities are multiples of 25. The existing five-requests-per-24-hours Studio limit is retained and disclosed. Purchase limits consider that limit and overlapping credit commitments as well as global provider capacity. Amounts are calculated on the server in integer minor units.
 - The existing exchange-rate service supplies local estimates. The existing payment checkout supplies and verifies the exact original-currency charge. Monnify and retained approved bank-payment paths are reused; no new payment provider is introduced.
 - A terms acceptance and settings version accompany purchase preparation. A settings change during purchase preparation requires renewed review. The immutable order terms fix quantity, unit price, validity and commission rate.
 - Each verified new purchase creates its own 30-day lot. New lots are consumed in expiry order. New purchases never extend older lots. Expired credits are excluded without deleting their records. Legacy balances remain in their original books and retain their contractual validity.
@@ -46,6 +46,12 @@ These links choose labelled sample accounts. Financial examples, provider balanc
 6. **Publishing:** existing artist membership/publishing limits remain. Prepaid generation is not a new unlimited-publishing entitlement. Changing publishing fees or annual benefits requires separate approval.
 7. **Grandfathered usage:** new prepaid purchases use earliest-expiring-lot order. Grandfathered annual/promotional/old-pack allowances remain in the existing consumption paths. Management should review any mixed legacy/new annual allowance cases before the final cutover; no old expiry is shortened or converted to a 30-day term.
 
+## Customer credit denomination
+
+The customer unit is now 25 LAE-MUSIC credits per standard generation. The immutable accounting ledger continues to store generation requests; it is not a provider-credit ledger. Customer APIs multiply generation entitlements by 25 and report both units explicitly. Migration 047 adds generated customer-credit quantities to existing purchase terms/lots and a generated 25-credit amount to every reserved/completed/restored usage record. This converts existing balances exactly once without editing historical prices, quantities, payments, timestamps, expiries or generation entitlements. Pending payments keep their original price and deliver the equivalent new denomination. No fractional generation purchases are accepted. The denomination rollback drops only the derived columns; canonical financial history stays intact. Apply its down migration before any clean migration-046 rollback.
+
+See [denomination inspection report](CREDIT-DENOMINATION-INSPECTION.md) for current prices, verification and screenshots.
+
 ## Database migration and rollback
 
 `migrations/046-prepaid-direct-referrals.sql` is additive: versioned settings and provider capacity, immutable order terms and credit lots, reservation usage, affiliate activation, permanent referrals, commissions linked to the existing native wallet, risk events, provider observations and payment-fraud reviews. It expands supported product/source/notification checks and installs ownership, quantity, amount, expiry and commission guards. It does not convert, delete, reprice or expire older purchased credits, and does not recompute existing commissions or balances. The feature starts disabled.
@@ -60,11 +66,11 @@ After new financial activity, do not drop the new tables, restore an old databas
 
 ## Verification and limits
 
-- The unit/integrity run passed 1,263 checks with one pre-existing skip. All 18 actual disposable PostgreSQL financial tests pass, including activation through an existing generation entitlement after a genuine credit purchase.
+- The unit/integrity run passed 1,263 checks with one pre-existing skip. All 19 actual disposable PostgreSQL financial tests pass, including activation through an existing generation entitlement after a genuine credit purchase.
 - New checks cover minimum/custom quantities, prospective prices, verified/rejected/duplicate payments, actual-currency commissions, activation, durable attribution, expiry and consumption order, reminder deduplication, concurrency, refunds/disputes, existing settlement/withdrawal accounting, real MusicAPI handler reservation/restoration, and actual account/Studio/Lyrics access without membership.
 - Migration tests preserve a pre-existing paid ten-generation pack, referral relationship and affiliate balance, and test clean rollback/reapplication.
 - Chromium covers mobile (393 px) and desktop (1440 px) purchasing, local-currency sandbox quotes, explicit expiry review, completed purchase display, Studio draft/tab preservation, inactive/active affiliates and owner settings.
-- The same mobile and desktop financial-interface scenarios passed against the hosted inspection deployment. Approved Studio, artist profile/upload and continuous-player regression checks also passed. [GitHub verification run](https://github.com/alyeros47-dev/LAE-MUSIC/actions/runs/49043378479) records the full suite and the earlier 17-test financial run; the subsequent activation case is included in the 18-test local result and subsequent branch verification.
+- The same mobile and desktop financial-interface scenarios passed against the hosted inspection deployment. Approved Studio, artist profile/upload and continuous-player regression checks also passed. [GitHub verification run](https://github.com/alyeros47-dev/LAE-MUSIC/actions/runs/49043378479) records the full suite and the earlier 17-test financial run; the subsequent activation case is included in the financial lifecycle result and subsequent branch verification.
 - Payment, provider, storage and payout responses are mocked where required; no real payment, paid music generation or real withdrawal is claimed.
 - Production migration, programme activation and production deployment await management inspection and approval.
 

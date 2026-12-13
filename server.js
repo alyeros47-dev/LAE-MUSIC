@@ -285,7 +285,7 @@ if(p==='/api/demo/activate'&&req.method==='POST')return json(res,503,{error:'Leg
  if(p==='/api/artist/studio-allowance'&&req.method==='GET'){
  if(!pool)return json(res,503,{error:'Database unavailable'});
  const u=await me(req);if(!u)return json(res,401,{error:'Sign in first'});
- const prepaid=require('./lib/prepaid-credits');if((await prepaid.settings(pool)).enabled){const w=await prepaid.wallet(pool,u.id);if(w.available>0)return json(res,200,{active:true,plan:null,included_generations:w.available,used_generations:0,remaining_generations:w.available,tracks_per_generation:2,studio_integration_active:true,prepaid:w,notice:'Your prepaid credits are ready.'});}
+ const prepaid=require('./lib/prepaid-credits');if((await prepaid.settings(pool)).enabled){const w=await prepaid.wallet(pool,u.id);if(w.available>0)return json(res,200,{active:true,plan:null,included_generations:w.remaining_generations,used_generations:0,remaining_generations:w.remaining_generations,tracks_per_generation:2,studio_integration_active:true,prepaid:w,notice:'Your prepaid credits are ready.'});}
  const fresh=await require('./lib/launch-release').generationState(pool,u.id);
  if(fresh.free+fresh.paid>0&&!await require('./lib/artist-launch-access').owner(pool,u.id))return json(res,200,{active:true,plan:null,included_generations:fresh.free+fresh.paid,used_generations:0,remaining_generations:fresh.free+fresh.paid,tracks_per_generation:2,studio_integration_active:true,notice:'Your music generation credits are ready.'});
  const launch=await require('./lib/artist-launch-access').allowance(pool,u.id);

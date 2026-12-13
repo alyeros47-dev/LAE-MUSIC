@@ -514,7 +514,7 @@ async function studio(view) {
     const scope = 'music:' + session.artist.id;
     let x; try { x = await api('/api/music/sonic/create', 'POST', payload, { headers: { 'Idempotency-Key': keyFor(scope,payload) } }); } catch(error) { if(error.status===502)clearKey(scope); throw error; } if(x.status==='failed'){clearKey(scope);throw Error(x.error||'This generation failed. Its credit has been released. You may prepare a new request.');}
     if (!view.active()) return; compact.addGeneration(x.task_id,x.status);compact.open('music');toast(x.inspection_simulation?'Inspection simulation — no paid generation.':'Your generation is processing'); await showGeneration(x.task_id, view, capabilities.studio_release_import===true);
-    const fresh=await api('/api/artist/studio-allowance').catch(()=>null);if(view.active()&&fresh){Object.assign(allowance,fresh);$('studio-music-balance').textContent=(fresh.unlimited?'Unlimited':fresh.remaining_generations)+' generations';}
+    const fresh=await api('/api/artist/studio-allowance').catch(()=>null);if(view.active()&&fresh){Object.assign(allowance,fresh);$('studio-music-balance').textContent=fresh.unlimited?'Unlimited generations':session.prepaid_enabled?(fresh.prepaid?.available??fresh.remaining_generations*25)+' credits · '+fresh.remaining_generations+' generations':fresh.remaining_generations+' generations';}
     // The key is retained for retries; use an edited brief or explicit New generation after completion.
   });
   const submitMusic=musicForm.onsubmit;musicForm.onsubmit=async event=>{await submitMusic(event);if(view.active())musicForm.querySelector('[type=submit]').disabled=!allowance.active||(!allowance.unlimited&&allowance.remaining_generations<1)||!capabilities.music_provider_configured;};

@@ -30,7 +30,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - run: node tests/prepaid-migration.cjs && node --test tests/prepaid-credits-postgres.cjs
+      - run: node tests/prepaid-migration.cjs && node tests/prepaid-denomination-migration.cjs && node --test tests/prepaid-credits-postgres.cjs
       - run: npx playwright install --with-deps chromium
       - run: node tests/prepaid-browser.cjs && node tests/studio-interface-browser.cjs && node tests/artist-interface-browser.cjs && npm run test:player:browser
       - uses: actions/upload-artifact@v4
@@ -41,7 +41,7 @@ jobs:
   read-only-existing-financial-inventory:
     runs-on: ubuntu-latest
     timeout-minutes: 4
-    if: github.ref == 'refs/heads/feature/prepaid-credits-lifetime-affiliates'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feature/prepaid-credits-lifetime-affiliates'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
