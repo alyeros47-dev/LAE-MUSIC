@@ -11,3 +11,5 @@ body.finance-view{background:#030405}body.finance-view .shell{display:block}body
 .finance-app #credit-purchase{display:block}.finance-quantity-heading label{margin:0;display:block}.finance-currency select{margin:0;height:24px;padding:0 3px}.finance-app #credit-purchase>.credit-pay{margin:0}
 
 body.finance-view #page>.page-content{padding:0}.finance-available-value{display:flex;align-items:center;gap:5px}.finance-withdraw-hero label{font-size:10.5px}.finance-withdraw-hero>div>div{min-width:0}
+
+.affiliate-reference[data-balance-currency=NGN] #affiliate-available{font-size:20px;white-space:nowrap}.affiliate-reference[data-balance-currency=NGN] .finance-available-value select{max-width:30px;font-size:8px}.affiliate-reference[data-balance-currency=NGN] .finance-affiliate-stats strong{font-size:17px;white-space:nowrap}

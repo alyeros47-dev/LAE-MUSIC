@@ -15,7 +15,7 @@ The six standard choices remain 50/$1.50, 75/$2.25, 125/$3.75, 250/$7.50, 500/$1
 
 The supplied reference now drives the dashboard structure: prominent withdrawal balance and action, four compact statistics, a separate total-withdrawn strip, unique referral link/code, working copy/share controls, then five stacked rows for referrals, commission history, withdrawal history, marketing and programme terms. These rows open details on demand. The main screen shows only a short commission subtitle and essential labels.
 
-Balances retain their original currencies. The small balance-currency control switches between actual ledger currencies without converting or adding them together. Referral codes/links are taken from the existing backend. Activation requirements, original-currency withdrawal gates and financial calculations are preserved. No fake bank transfer, qualification or earned balance is introduced.
+Balances retain their original currencies. The small balance-currency control switches between actual ledger currencies without converting or adding them together. Naira figures use the native ₦ symbol so the complete amount fits the compact mobile cards. Referral codes/links are taken from the existing backend. Activation requirements, original-currency withdrawal gates and financial calculations are preserved. No fake bank transfer, qualification or earned balance is introduced.
 
 ## Preserved and verified
 
@@ -29,5 +29,6 @@ Browser journeys exercise mobile and desktop layouts, selected cards, steppers, 
 |---|---|---|
 | Music Credits | [Mobile](prepaid-inspection/credits-393.png) | [Desktop](prepaid-inspection/credits-1440.png) |
 | Affiliate Dashboard | [Mobile](prepaid-inspection/affiliate-393.png) | [Desktop](prepaid-inspection/affiliate-1440.png) |
+| Affiliate Dashboard · NGN | [Mobile](prepaid-inspection/affiliate-ngn-393.png) | [Desktop](prepaid-inspection/affiliate-ngn-1440.png) |
 
 A small Preview marker identifies sample inspection accounts; the interfaces do not contain the former inspection banner or sample-account buttons. Inspection data is separate from production. Production approval and the previously documented financial-cutover prerequisites remain outstanding.
