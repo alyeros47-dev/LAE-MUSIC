@@ -83,7 +83,7 @@ test('Monnify isolated database integration; mocked network does not prove live 
     const order=await api('/api/platform/credits/purchase',{quantity,settings_id:String((await C.settings(pool)).id),validity_accepted:true},user.cookie);assert.equal(order.status,201,JSON.stringify(order.data));
     const quote=await api('/api/platform/payments/quote',{order_id:order.data.id,provider:'monnify',currency:'NGN'},user.cookie);assert.equal(quote.status,201,JSON.stringify(quote.data));
     const checkout=await api('/api/platform/checkout',{quote_id:quote.data.quote.id},user.cookie);assert.equal(checkout.status,202,JSON.stringify(checkout.data));
-    return {order:order.data,checkout:checkout.data.checkout};
+    return {order:order.data,quote:quote.data.quote,checkout:checkout.data.checkout};
    }
    const qualifying=await creditCheckout(artist,50);paid(qualifying.checkout);assert.equal((await webhook(qualifying.checkout)).status,200);
    await pool.query('UPDATE creators SET email_verified_at=NOW() WHERE id=$1',[artist.id]);
@@ -96,7 +96,7 @@ test('Monnify isolated database integration; mocked network does not prove live 
    const event=notification(purchase.checkout);assert.equal((await api('/api/platform/payments/webhooks/monnify',event.raw,undefined,key(),{'monnify-signature':'0'.repeat(128)})).status,401);
    paid(purchase.checkout);const p=transactions.get(purchase.checkout.reference),correct=p.amountPaid;p.amountPaid='0.01';await webhook(purchase.checkout,{fixtureWrongAmount:true});assert.equal((await C.wallet(pool,buyer.id)).available,0);p.amountPaid=correct;
    assert.equal((await webhook(purchase.checkout)).status,200);assert.equal((await webhook(purchase.checkout)).status,200);assert.equal((await C.wallet(pool,buyer.id)).available,75);
-   const commissions=(await pool.query('SELECT * FROM affiliate_native_earnings WHERE order_id=$1',[purchase.order.id])).rows;assert.equal(commissions.length,1);assert.equal(String(commissions[0].artist_id),String(artist.id));assert.equal(commissions[0].currency,'NGN');assert.equal(Number(commissions[0].amount_minor),Math.round(Number(p.amount)*100*.2));assert.equal(commissions[0].status,'pending');
+   const commissions=(await pool.query('SELECT * FROM affiliate_native_earnings WHERE order_id=$1',[purchase.order.id])).rows;assert.equal(commissions.length,1);assert.equal(String(commissions[0].artist_id),String(artist.id));assert.equal(commissions[0].currency,'NGN');assert.equal(Number(commissions[0].amount_minor),Math.round(Number(purchase.quote.purchase_minor)*.2));assert.equal(commissions[0].status,'pending');
    // A repeat purchase after a fresh server/session uses database attribution,
    // with no referral cookie or code supplied at checkout.
    app=await runtime({pool,env,legacyLaunchFixture:false});

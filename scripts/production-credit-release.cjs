@@ -9,7 +9,7 @@ function saveEncrypted(name,data){const key=crypto.randomBytes(32),iv=crypto.ran
 let stage='context';
 async function main(){
  const mode=process.env.LAE_CREDIT_RELEASE_OPERATION;
- if(process.env.GITHUB_REPOSITORY!==REPO||!['backup','activate','verify'].includes(mode)||!process.env.RENDER_API_KEY||!['refs/heads/main','refs/heads/feature/prepaid-credits-lifetime-affiliates'].includes(process.env.GITHUB_REF))throw Error('Authorized release context required');
+ if(process.env.GITHUB_REPOSITORY!==REPO||!['backup','activate','verify'].includes(mode)||!process.env.RENDER_API_KEY||!['refs/heads/main','refs/heads/feature/prepaid-credits-lifetime-affiliates','refs/heads/fix/customer-credit-processing-fees'].includes(process.env.GITHUB_REF))throw Error('Authorized release context required');
  const api=async(path)=>{const r=await fetch('https://api.render.com/v1'+path,{headers:{Authorization:'Bearer '+process.env.RENDER_API_KEY},redirect:'error',signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('Existing service read failed');return r.json();};
  stage='service-identity';const service=await api('/services/'+SERVICE);if(service.ownerId!==OWNER||service.branch!=='main'||!require('./audit-existing-service.cjs').serviceValid(service))throw Error('Production identity mismatch');
  stage='deployment-baseline';const deployments=await api('/services/'+SERVICE+'/deploys?limit=1'),live=deployments[0]?.deploy||deployments[0];
