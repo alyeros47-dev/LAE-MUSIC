@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.laemusic.listener",
+      "sha256_cert_fingerprints": [
+        "46:BA:61:5A:60:15:CF:D6:E9:B5:2A:8E:E0:78:4A:CD:9D:41:24:A0:CC:0B:09:A2:6C:DD:04:DC:E0:70:8E:F4"
+      ]
+    }
+  }
+]

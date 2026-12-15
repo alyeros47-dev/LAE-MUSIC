@@ -169,6 +169,8 @@ const platform=require('./lib/platform').createPlatform({listObjects:async prefi
 const credits=require('./lib/credits');
 const descriptionStudio=require('./lib/description-studio').create({pool,me,validOrigin,body,json,env:process.env,grant:grantWelcomeCredits});
 const server=http.createServer((req,res)=>require('./lib/request-context').run({},async()=>{try{const url=new URL(req.url,'http://localhost');const p=url.pathname;
+ // Android's verifier must receive public JSON before account, API and page routing.
+ if(require('./lib/android-app-links').handle(req,res,url))return;
  if(await platform.guard(req,res,url))return;
  req.adminPrincipal=await platform.admins.resolve(req);const access=platform.admins.access(req.adminPrincipal,url,req.method);req.adminAccess=access.allowed;
  const context=require('./lib/request-context').get();if(req.adminPrincipal){context.adminId=req.adminPrincipal.source==='named'?'operator:'+req.adminPrincipal.id:'legacy-shared-key';if(platform.admins.protectedPath(p)&&!p.startsWith('/api/platform/admin/auth/')&&!p.startsWith('/api/platform/admin/operators')&&!['/api/admin/login','/api/admin/logout'].includes(p)&&!['GET','HEAD'].includes(req.method))context.adminFence=db=>platform.admins.fence(db,req.adminPrincipal,access.fresh);}
