@@ -27,6 +27,10 @@ PYTEST
 }
 failed=0
 run_case com.laemusic.listener.NativeListeningTest native-listening || failed=1
+run_case com.laemusic.listener.ListenerRegistrationTest native-listener-auth || failed=1
+for screen in shared-song-after-registration native-auth-existing-premium; do
+  adb pull "/sdcard/Android/data/com.laemusic.listener.preview.preferences/files/$screen.png" "evidence/$screen.png" || true
+done
 for screen in discover home explore preferences; do
   adb pull "/sdcard/Android/data/com.laemusic.listener.preview.preferences/files/$screen.png" "evidence/$screen-fixture.png" || true
 done

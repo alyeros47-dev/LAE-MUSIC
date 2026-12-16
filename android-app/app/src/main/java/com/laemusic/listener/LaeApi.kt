@@ -40,6 +40,32 @@ class LaeApi(val session: SessionStore, transport:OkHttpClient?=null) {
             session.signedIn(json("/api/listener/me").getJSONObject("user"))
         } else session.signedIn(json("/api/listener/login",credentials).getJSONObject("user"))
     }
+    suspend fun register(name:String,email:String,password:String,confirmation:String,referral:String="") {
+        require(name.trim().length in 2..100){"Enter a name of 2–100 characters."}
+        require(password.length in 10..128){"Use a password of 10–128 characters."}
+        require(password==confirmation){"Passwords do not match."}
+        val body=JSONObject().put("name",name.trim()).put("email",email.trim()).put("password",password).put("confirmPassword",confirmation)
+        if(referral.isNotBlank())body.put("ref",referral.trim())
+        session.signedIn(json("/api/listener/register",body).getJSONObject("user"))
+    }
+    suspend fun restoreListener():JSONObject? {
+        if(session.user==null&&!session.hasListenerCookie())return null
+        val revision=session.revision
+        try {val user=json("/api/listener/me").getJSONObject("user");session.restoreIfCurrent(revision,user)}
+        catch(e:ApiException){if(e.status==401)session.restoreIfCurrent(revision,null) else throw e}
+        return session.user
+    }
+    suspend fun requestRecovery(email:String)=json("/api/platform/account/reset-request",JSONObject().put("email",email.trim()))
+    suspend fun security()=json("/api/platform/account/security?role=listener")
+    suspend fun requestVerification()=json("/api/platform/account/verification-request?role=listener",JSONObject())
+    suspend fun consumeAccountLink(link:ListenerLink.Account,newPassword:String=""):JSONObject {
+        require(link.purpose in setOf("reset_password","verify_email") && link.role in setOf("listener","artist") && Regex("[a-f0-9]{64}").matches(link.token)){"This account link is invalid. Request a new link."}
+        val body=JSONObject().put("role",link.role).put("token",link.token)
+        if(link.purpose=="reset_password"){require(newPassword.length in 10..128){"Use a password of 10–128 characters."};body.put("newPassword",newPassword)}
+        val result=json("/api/platform/account/"+if(link.purpose=="reset_password")"reset-password" else "verify-email",body)
+        if(link.purpose=="reset_password")session.clear()
+        return result
+    }
     suspend fun engagement(song: Song): Engagement {
         val x = json("/api/listener/song-engagement?trackId=${song.id}")
         // The deployed platform already exposes the listener's saved artists.
