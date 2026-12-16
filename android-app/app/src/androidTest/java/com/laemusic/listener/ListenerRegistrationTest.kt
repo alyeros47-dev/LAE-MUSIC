@@ -80,9 +80,19 @@ class ListenerRegistrationTest {
     // ActivityScenario matches its original intent against Activity.getIntent().
     // The app deliberately removes account-link data from that intent. Observe
     // actual lifecycle/UI instead so token scrubbing does not break the harness.
-    private fun launch(link:String?=null){context.startActivity(Intent(context,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK).apply {link?.let {data=Uri.parse(it);action=Intent.ACTION_VIEW}})}
+    private fun launch(link:String?=null){context.startActivity(Intent(context,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK).apply {link?.let {data=Uri.parse(it);action=Intent.ACTION_VIEW}});awaitResumed()}
     private fun activities()=Stage.values().flatMap {ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(it)}.filterIsInstance<MainActivity>().distinct()
-    private fun recreate(){instrumentation.runOnMainSync {activities().firstOrNull { !it.isFinishing }?.recreate() ?: error("No listening activity")};instrumentation.waitForIdleSync()}
+    private fun awaitResumed(previous:MainActivity?=null){
+        val deadline=android.os.SystemClock.uptimeMillis()+30000
+        while(android.os.SystemClock.uptimeMillis()<deadline){
+            var ready=false
+            instrumentation.runOnMainSync {ready=ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).any {it is MainActivity && it!==previous}}
+            if(ready){instrumentation.waitForIdleSync();return}
+            android.os.SystemClock.sleep(50)
+        }
+        error("Listening activity did not resume")
+    }
+    private fun recreate(){var old:MainActivity?=null;instrumentation.runOnMainSync {old=activities().firstOrNull { !it.isFinishing };old?.recreate() ?: error("No listening activity")};awaitResumed(old)}
     private fun warm(link:String){context.startActivity(Intent(context,MainActivity::class.java).setAction(Intent.ACTION_VIEW).setData(Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))}
     private fun field(label:String,value:String)=compose.onNode(hasSetTextAction() and hasText(label)).performScrollTo().performTextReplacement(value)
     private fun click(text:String)=compose.onNodeWithText(text,useUnmergedTree=true).performScrollTo().performClick()

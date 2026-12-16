@@ -13,6 +13,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -34,6 +36,11 @@ internal val listenerAuthSheets=setOf("login","register","recover","reset","veri
         trailingIcon={IconButton(onClick={visible=!visible}){Icon(if(visible)Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,if(visible)"Hide ${label.lowercase()}" else "Show ${label.lowercase()}")}})
 }
 
+@Composable private fun AuthFeedback(s:ListeningState){
+    s.loginError?.let {Text(it,color=MaterialTheme.colorScheme.error,modifier=Modifier.testTag("login-error").semantics {liveRegion=LiveRegionMode.Polite})}
+    s.authMessage?.takeIf {it.isNotBlank()}?.let {Text(it,modifier=Modifier.testTag("auth-message").semantics {liveRegion=LiveRegionMode.Polite},fontSize=13.sp)}
+}
+
 @Composable internal fun ListenerAuthSheet(s:ListeningState,model:ListeningViewModel){
     var email by remember(s.sheet){mutableStateOf(s.user?.optString("email").orEmpty())}
     var name by remember {mutableStateOf("")}
@@ -45,6 +52,9 @@ internal val listenerAuthSheets=setOf("login","register","recover","reset","veri
     var showReferral by remember {mutableStateOf(false)}
     var accountUrl by remember(s.sheet,s.accountLink){mutableStateOf("")}
     val context=LocalContext.current
+    val focus=LocalFocusManager.current
+    val keyboard=LocalSoftwareKeyboardController.current
+    fun finishEntry(){focus.clearFocus();keyboard?.hide()}
     val mode=s.sheet ?: "login"
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom=26.dp),verticalArrangement=Arrangement.spacedBy(13.dp)){
         Text(when(mode){"register"->"Create listener account";"recover"->"Recover password";"reset"->"Set a new password";"verify"->"Verify email";"security"->"Account security";else->"Welcome back."},style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
@@ -63,7 +73,8 @@ internal val listenerAuthSheets=setOf("login","register","recover","reset","veri
                     Row {TextButton(onClick={context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("${BuildConfig.API_ORIGIN}/terms")))}){Text("Terms")};TextButton(onClick={context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("${BuildConfig.API_ORIGIN}/privacy")))}){Text("Privacy")}}
                 }
                 if(mode=="login")Row(verticalAlignment=Alignment.CenterVertically){Checkbox(connectArtist,{connectArtist=it},enabled=!s.loginBusy);Text("Connect listening to my existing artist account",fontSize=13.sp)}
-                Button(onClick={when(mode){"register"->model.register(name,email,password,confirmation,referral);"recover"->model.recover(email);else->model.login(email,password,connectArtist)}},enabled=!s.loginBusy&&email.isNotBlank()&&(mode=="recover"||password.isNotEmpty()&&(mode!="register"||name.isNotBlank()&&confirmation.isNotEmpty())),modifier=Modifier.fillMaxWidth().testTag(if(mode=="login")"login-submit" else "auth-submit")){
+                AuthFeedback(s)
+                Button(onClick={finishEntry();when(mode){"register"->model.register(name,email,password,confirmation,referral);"recover"->model.recover(email);else->model.login(email,password,connectArtist)}},enabled=!s.loginBusy&&email.isNotBlank()&&(mode=="recover"||password.isNotEmpty()&&(mode!="register"||name.isNotBlank()&&confirmation.isNotEmpty())),modifier=Modifier.fillMaxWidth().testTag(if(mode=="login")"login-submit" else "auth-submit")){
                     if(s.loginBusy)CircularProgressIndicator(Modifier.size(20.dp),strokeWidth=2.dp) else Text(when(mode){"register"->"Create free account";"recover"->"Send reset email";else->"Sign in"})
                 }
                 if(mode=="login"){
@@ -80,7 +91,8 @@ internal val listenerAuthSheets=setOf("login","register","recover","reset","veri
                     OutlinedTextField(accountUrl,{accountUrl=it},label={Text(if(mode=="reset")"Password reset link" else "Email verification link")},singleLine=true,visualTransformation=PasswordVisualTransformation(),modifier=Modifier.fillMaxWidth())
                 }else Text("Your email link is ready.",fontSize=13.sp)
                 if(mode=="reset"){SecretField(password,{password=it},"New password");SecretField(confirmation,{confirmation=it},"Confirm new password");Text("Use 10–128 characters.",fontSize=12.sp)}
-                Button(onClick={model.consumeLink(accountUrl,password,confirmation)},enabled=!s.loginBusy&&(s.accountLink!=null||accountUrl.isNotBlank())&&(mode!="reset"||password.isNotEmpty()&&confirmation.isNotEmpty()),modifier=Modifier.fillMaxWidth().testTag("account-link-submit")){
+                AuthFeedback(s)
+                Button(onClick={finishEntry();model.consumeLink(accountUrl,password,confirmation)},enabled=!s.loginBusy&&(s.accountLink!=null||accountUrl.isNotBlank())&&(mode!="reset"||password.isNotEmpty()&&confirmation.isNotEmpty()),modifier=Modifier.fillMaxWidth().testTag("account-link-submit")){
                     if(s.loginBusy)CircularProgressIndicator(Modifier.size(20.dp),strokeWidth=2.dp) else Text(if(mode=="reset")"Update password" else "Confirm email verification")
                 }
                 TextButton(onClick={model.show(if(mode=="reset")"recover" else if(s.user!=null)"security" else "login")},enabled=!s.loginBusy){Text(if(mode=="reset")"Request a new link" else "Back to account")}
@@ -91,9 +103,8 @@ internal val listenerAuthSheets=setOf("login","register","recover","reset","veri
                 Text(if(verified)"Email verified" else "Email verification",fontWeight=FontWeight.SemiBold)
                 if(!verified){Button(onClick=model::verificationRequest,enabled=!s.loginBusy,modifier=Modifier.fillMaxWidth()){Text("Send verification email")};TextButton(onClick={model.show("verify")},enabled=!s.loginBusy){Text("Enter verification link from email")}}
                 TextButton(onClick={model.show("recover")},enabled=!s.loginBusy){Text("Recover or reset password")}
+                AuthFeedback(s)
             }
         }
-        s.loginError?.let {Text(it,color=MaterialTheme.colorScheme.error,modifier=Modifier.testTag("login-error").semantics {liveRegion=LiveRegionMode.Polite})}
-        s.authMessage?.takeIf {it.isNotBlank()}?.let {Text(it,modifier=Modifier.testTag("auth-message").semantics {liveRegion=LiveRegionMode.Polite},fontSize=13.sp)}
     }
 }
