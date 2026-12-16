@@ -101,7 +101,8 @@ class NativeListeningTest {
         compose.onNode(hasSetTextAction() and hasText("Password")).performTextInput("SyntheticRetryPassword123")
         compose.onNodeWithTag("login-submit").performScrollTo().performClick()
         compose.waitUntil(15000){compose.onAllNodesWithTag("login-error").fetchSemanticsNodes().isNotEmpty()}
-        compose.onNodeWithTag("login-error").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("login-error").performScrollTo()
+        compose.waitUntil(5000){runCatching {compose.onNodeWithTag("login-error").assertIsDisplayed();true}.getOrDefault(false)}
         compose.onNodeWithTag("login-submit").assertIsEnabled()
         assertNull(context.graph.session.owner)
         // Retry without entering the password again: failure must not erase it.

@@ -48,7 +48,7 @@ internal val AppBackground=Color(0xFF090911)
 internal val Panel=Color(0xFF191923)
 @Composable fun ListeningApp(model:ListeningViewModel) {
     val s by model.state.collectAsStateWithLifecycle()
-    if(s.preferences==null || s.editingPreferences){ MusicPreferencesScreen(s.preferences,model::choosePreferences,if(s.preferences!=null)model::cancelPreferences else null);return }
+    if((s.preferences==null && s.sharedSongId==null || s.editingPreferences) && s.sheet !in listenerAuthSheets){ MusicPreferencesScreen(s.preferences,model::choosePreferences,if(s.preferences!=null)model::cancelPreferences else null);return }
     val snack=remember {SnackbarHostState()}
     val immersive=s.tab==Destination.DISCOVER && !s.explore
     LaunchedEffect(s.message){s.message?.let {snack.showSnackbar(it);model.message(null)}}
@@ -84,7 +84,7 @@ internal val Panel=Color(0xFF191923)
             "categories"->CategorySheet(s,model)
             "artists"->ArtistSheet(s,model)
             "collection"->Column {Text(s.collectionTitle,style=MaterialTheme.typography.headlineSmall);SongList(s.artistSongs){model.play(it,s.artistSongs);model.dismiss()} }
-            "login"->LoginSheet(s,model)
+            "login","register","recover","reset","verify","security"->ListenerAuthSheet(s,model)
             "premium"->PremiumSheet(s)
             "comments"->s.selected?.let {Comments(s,model,it)}
             "artist"->Column {Text(s.selected?.artist.orEmpty(),style=MaterialTheme.typography.headlineSmall);SongList(s.artistSongs){model.play(it,s.artistSongs)} }
@@ -185,33 +185,24 @@ internal val Panel=Color(0xFF191923)
     TextButton(onClick=model::showPersonalizedDiscovery){Text("Discover for you")}
     TextButton(onClick=model::resetRecommendations){Text("Reset recommendations")}
     Text("Music choices and recommendations stay on this device, separately for each account.",fontSize=12.sp,color=Color.LightGray)
-    if(s.user==null){Text("Use your existing LAE-MUSIC listening account.");Button(onClick={model.show("login")}){Text("Sign in")}}else{
+    if(s.user==null){Text("Create a free listener account or sign in.");Row {Button(onClick={model.show("login")}){Text("Sign in")};TextButton(onClick={model.show("register")}){Text("Create account")}}}else{
         Text(s.user.optString("display_name"),style=MaterialTheme.typography.headlineSmall);Text(s.user.optString("email"),color=Color.LightGray)
         ListItem(headlineContent={Text(if(s.premium?.optBoolean("active")==true)"Premium listening is active" else "Free listening")},supportingContent={Text("Your access is checked with LAE-MUSIC.")},leadingContent={Icon(Icons.Rounded.Verified,null)})
         Text("Listening settings",style=MaterialTheme.typography.titleLarge);Row(verticalAlignment=Alignment.CenterVertically){Text("Continuous play",Modifier.weight(1f));Switch(s.continuous,model::continuous)};Row(verticalAlignment=Alignment.CenterVertically){Text("Data saving",Modifier.weight(1f));Switch(s.dataSaver,model::dataSaver)};Text("Data saving turns off upcoming audio preloads. Headphone and Bluetooth controls follow Android settings.",fontSize=13.sp,color=Color.LightGray)
         TextButton(onClick={model.show("premium")}){Text("Subscription details")}
         TextButton(onClick={context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://play.google.com/store/account/subscriptions")))}){Text("Manage Google Play subscriptions")}
-        TextButton(onClick={context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("${BuildConfig.API_ORIGIN}/account?role=listener")))}){Text("Manage account") }
+        TextButton(onClick={model.show("security")}){Text("Account security")}
         TextButton(onClick=model::logout){Text("Sign out")}
     }
     TextButton(onClick={context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("${BuildConfig.API_ORIGIN}/delete-account")))},modifier=Modifier.testTag("delete-account")){Text("Delete account and data")}
     Spacer(Modifier.height(12.dp));Row {TextButton(onClick={context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("${BuildConfig.API_ORIGIN}/about")))}){Text("About LAE-MUSIC")};TextButton(onClick={context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("${BuildConfig.API_ORIGIN}/publishing-policy")))}){Text("Publishing policy")}}
 }}
 @Composable private fun SearchSheet(s:ListeningState,model:ListeningViewModel){var query by remember{mutableStateOf(s.query)};Column(Modifier.padding(bottom=30.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){Text("Search music",style=MaterialTheme.typography.headlineSmall);OutlinedTextField(query,{query=it},label={Text("Song or artist")},singleLine=true,modifier=Modifier.fillMaxWidth());Button(onClick={model.search(query);model.explore(true);model.select(Destination.DISCOVER);model.dismiss()},modifier=Modifier.fillMaxWidth()){Text("Search")}}}
-@Composable private fun LoginSheet(s:ListeningState,model:ListeningViewModel){var email by remember{mutableStateOf("")};var password by remember{mutableStateOf("")};var show by remember{mutableStateOf(false)};var connectArtist by remember{mutableStateOf(false)};val context=LocalContext.current;Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom=26.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
-    Text("Welcome back.",style=MaterialTheme.typography.headlineMedium,fontWeight=FontWeight.Bold);Text("Sign in with your LAE-MUSIC listening account.",fontSize=14.sp)
-    OutlinedTextField(email,{email=it},label={Text("Email address")},singleLine=true,keyboardOptions=androidx.compose.foundation.text.KeyboardOptions(keyboardType=androidx.compose.ui.text.input.KeyboardType.Email),modifier=Modifier.fillMaxWidth())
-    OutlinedTextField(password,{password=it},label={Text("Password")},singleLine=true,keyboardOptions=androidx.compose.foundation.text.KeyboardOptions(keyboardType=androidx.compose.ui.text.input.KeyboardType.Password),visualTransformation=if(show)VisualTransformation.None else PasswordVisualTransformation(),trailingIcon={IconButton(onClick={show=!show}){Icon(if(show)Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,if(show)"Hide password" else "Show password")}},modifier=Modifier.fillMaxWidth())
-    Row(verticalAlignment=Alignment.CenterVertically){Checkbox(connectArtist,{connectArtist=it});Text("Connect listening to my existing artist account",fontSize=13.sp)}
-    s.loginError?.let {Text(it,color=MaterialTheme.colorScheme.error,modifier=Modifier.testTag("login-error"))}
-    Button(onClick={model.login(email,password,connectArtist)},enabled=email.isNotBlank() && password.isNotEmpty() && !s.loginBusy,modifier=Modifier.fillMaxWidth().testTag("login-submit")){if(s.loginBusy)CircularProgressIndicator(Modifier.size(20.dp),strokeWidth=2.dp) else Text("Sign in")}
-    TextButton(onClick={context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("${BuildConfig.API_ORIGIN}/recover")))}){Text("Forgot password?")}
-}}
 @Composable private fun PremiumSheet(s:ListeningState){Column(Modifier.padding(bottom=28.dp),verticalArrangement=Arrangement.spacedBy(15.dp)){
     Icon(Icons.Rounded.WorkspacePremium,null,tint=Purple,modifier=Modifier.size(40.dp));Text("More music. Wherever you go.",style=MaterialTheme.typography.headlineMedium,fontWeight=FontWeight.Bold)
     Text("Premium listening includes protected offline saves inside LAE-MUSIC.")
     if(s.premium?.optBoolean("active")==true) {Text("Your Premium listening is active.",color=Color(0xFFB4EAC6));s.premium.optJSONObject("current")?.optString("expires_at")?.takeIf{it.isNotBlank()}?.let {Text("Valid until ${it.take(10)}")}}
-    else Text("Google Play purchases are not available in this inspection build. Existing paid listening access is checked when you sign in.",color=Color.LightGray,fontSize=14.sp)
+    else Text("Premium purchases are currently unavailable in this app. Existing Premium access is available after sign-in.",color=Color.LightGray,fontSize=14.sp)
 }}
 @Composable private fun Comments(s:ListeningState,model:ListeningViewModel,song:Song){var text by remember(song.id){mutableStateOf("")};Column(Modifier.fillMaxWidth().fillMaxHeight(.75f)){
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text("Comments",style=MaterialTheme.typography.headlineSmall,modifier=Modifier.weight(1f));IconButton(onClick=model::dismiss){Icon(Icons.Rounded.Close,"Close comments")}};LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=16.dp)){if(s.comments.isEmpty())item{Text("No comments yet.",color=Color.Gray)};items(s.comments){c->Row {Column(Modifier.weight(1f)){Text(c.optString("author"),fontWeight=FontWeight.Bold,fontSize=13.sp);Text(c.optString("body"),fontSize=14.sp)};IconButton(onClick={model.reportComment(c.optString("id"))}){Icon(Icons.Rounded.Flag,"Report comment",Modifier.size(18.dp))}}}}
