@@ -5,7 +5,8 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import androidx.test.core.app.ActivityScenario
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import androidx.test.uiautomator.UiDevice
@@ -27,7 +28,6 @@ class ListenerRegistrationTest {
     private val instrumentation=InstrumentationRegistry.getInstrumentation()
     private val context get()=instrumentation.targetContext
     private lateinit var graph:AppGraph
-    private var scenario:ActivityScenario<MainActivity>?=null
     private val requests=mutableListOf<String>()
     private val accounts=mutableMapOf("website@test.invalid" to ("77" to "WebsitePassword123"))
     private var emailVerified=false
@@ -77,13 +77,18 @@ class ListenerRegistrationTest {
         Coil.setImageLoader(ImageLoader.Builder(context).okHttpClient(client).build())
     }
     private fun wav():ByteArray {val b=java.nio.ByteBuffer.allocate(44+16000*4).order(java.nio.ByteOrder.LITTLE_ENDIAN);b.put("RIFF".toByteArray()).putInt(b.capacity()-8).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(1).putInt(8000).putInt(16000).putShort(2).putShort(16).put("data".toByteArray()).putInt(b.capacity()-44);repeat((b.capacity()-44)/2){b.putShort((kotlin.math.sin(2*Math.PI*220*it/8000)*800).toInt().toShort())};return b.array()}
-    private fun launch(link:String?=null){scenario=ActivityScenario.launch(Intent(context,MainActivity::class.java).apply {link?.let {data=Uri.parse(it);action=Intent.ACTION_VIEW}})}
+    // ActivityScenario matches its original intent against Activity.getIntent().
+    // The app deliberately removes account-link data from that intent. Observe
+    // actual lifecycle/UI instead so token scrubbing does not break the harness.
+    private fun launch(link:String?=null){context.startActivity(Intent(context,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK).apply {link?.let {data=Uri.parse(it);action=Intent.ACTION_VIEW}})}
+    private fun activities()=Stage.values().flatMap {ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(it)}.filterIsInstance<MainActivity>().distinct()
+    private fun recreate(){instrumentation.runOnMainSync {activities().firstOrNull { !it.isFinishing }?.recreate() ?: error("No listening activity")};instrumentation.waitForIdleSync()}
     private fun warm(link:String){context.startActivity(Intent(context,MainActivity::class.java).setAction(Intent.ACTION_VIEW).setData(Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))}
     private fun field(label:String,value:String)=compose.onNode(hasSetTextAction() and hasText(label)).performScrollTo().performTextReplacement(value)
     private fun click(text:String)=compose.onNodeWithText(text,useUnmergedTree=true).performScrollTo().performClick()
     private fun sharedVisible(){compose.waitUntil(30000){compose.onAllNodesWithTag("feed-42").fetchSemanticsNodes().isNotEmpty()}}
     private fun capture(name:String){compose.waitForIdle();UiDevice.getInstance(instrumentation).takeScreenshot(File(context.getExternalFilesDir(null),name))}
-    @After fun cleanup(){scenario?.close();instrumentation.runOnMainSync {context.graph.discovery.close()};context.stopService(Intent(context,MusicPlaybackService::class.java));instrumentation.waitForIdleSync()}
+    @After fun cleanup(){instrumentation.runOnMainSync {activities().filterNot {it.isFinishing||it.isDestroyed}.forEach {it.finish()};context.graph.discovery.close()};context.graph.secure.put("pending-listener-song",null);context.stopService(Intent(context,MusicPlaybackService::class.java));instrumentation.waitForIdleSync()}
 
     @Test fun sharedSongSurvivesNativeRegistrationAndCookiesSurviveReopening(){
         fixture();launch("https://lae-music.com/discover?track=42");sharedVisible()
@@ -91,7 +96,7 @@ class ListenerRegistrationTest {
         field("Display name","Native listener");field("Email address","native@test.invalid");field("Password","NativePassword123");field("Confirm password","NativePassword123")
         compose.onNodeWithTag("auth-submit").performScrollTo().performClick();compose.waitUntil(20000){graph.session.owner=="7"};sharedVisible()
         assertEquals("42",PendingListenerSong(graph.secure).id());assertEquals(2,accounts.size);assertEquals("7",SessionStore(graph.secure).owner);assertTrue(SessionStore(graph.secure).hasListenerCookie())
-        scenario!!.recreate();sharedVisible();assertEquals("7",graph.session.owner);capture("shared-song-after-registration.png")
+        recreate();sharedVisible();assertEquals("7",graph.session.owner);capture("shared-song-after-registration.png")
         synchronized(requests){assertEquals(1,requests.count {it=="/api/listener/register"});assertFalse(requests.any {it.contains("checkout")||it.contains("/api/register")})}
     }
     @Test fun existingWebsiteAccountKeepsPremiumPlaylistsAndSharedSongWithoutRegistration(){
