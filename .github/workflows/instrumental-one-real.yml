@@ -1,0 +1,64 @@
+name: One authorized instrumental verification
+on:
+  push:
+    branches: [verify/instrumental-one-request]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: owner-one-instrumental-20261218
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'alyeros47-dev/LAE-MUSIC'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: lae_test
+          POSTGRES_PASSWORD: isolated_instrumental_verification
+          POSTGRES_DB: lae_music_ci
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 15
+    env:
+      DATABASE_URL: postgres://lae_test:isolated_instrumental_verification@127.0.0.1:5432/lae_music_ci
+      LAE_DB_TESTS: 'true'
+      LAE_MUSICAPI_BUDGET: '20'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prove application files match the approved candidate
+        run: |
+          git fetch origin 09ea215f06a22bf2a1e11cf342259ff1836fd0af --depth=1
+          git diff --exit-code 09ea215f06a22bf2a1e11cf342259ff1836fd0af -- server.js musicapi-sonic.js lib web config migrations feature-migrations
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node --test tests/instrumental-one-budget.test.cjs
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      - run: npx playwright install --with-deps chromium
+      - name: Claim this single owner authorization before any provider create
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/instrumental-one-real.cjs --claim
+      - name: Persist non-reusable one-request claim
+        uses: actions/upload-artifact@v4
+        with:
+          name: lae-owner-one-instrumental-20261218-v1
+          path: instrumental-real-results/claim.json
+          retention-days: 90
+          if-no-files-found: error
+      - name: Exactly one create; then read-only status, balance and original media
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+        run: node scripts/instrumental-one-real.cjs
+      - name: Preserve actual recordings and journal even on incomplete verification
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lae-actual-instrumental-and-verification
+          path: instrumental-real-results/
+          retention-days: 90
