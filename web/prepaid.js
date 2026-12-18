@@ -1,3 +1,4 @@
+import {creditPaymentReturn} from './credit-payment-return.js';
 // New prepaid screens. All purchase prices, eligibility and balances come from the server.
 function style(){if(!document.querySelector('link[href="/web/prepaid.css"]')){const l=document.createElement('link');l.rel='stylesheet';l.href='/web/prepaid.css';document.head.append(l);}}
 const dollars=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);
@@ -8,7 +9,7 @@ function financeHeader(session,inspection=false){const person=session.artist||se
 function bindFinance(view){if(!document.querySelector('.finance-menu-help')){const help=document.createElement('a');help.href='/faq';help.dataset.nav='';help.className='finance-menu-help';help.textContent='Help Centre';document.getElementById('primary-nav').append(help);}const menu=document.querySelector('.finance-menu');if(menu){menu.onclick=()=>document.getElementById('open-menu').click();const sidebar=document.getElementById('sidebar'),observer=new MutationObserver(()=>{if(!view.active())return observer.disconnect();menu.setAttribute('aria-expanded',String(sidebar.classList.contains('open')));});observer.observe(sidebar,{attributes:true,attributeFilter:['class']});}document.querySelectorAll('.finance-avatar img').forEach(img=>{img.onerror=()=>img.remove();});}
 const financeRow=(label,name,attributes='')=>`<button type="button" class="finance-action-row" ${attributes}>${icon(name)}<span>${label}</span>${icon('arrow','finance-chevron')}</button>`;
 export async function creditsPage(view,url,ctx){
- style();const {api,e,session,keyFor,clearKey,checkoutDialog,navigate,table,money,date}=ctx;
+ style();if(await creditPaymentReturn(view,url,ctx))return;const {api,e,session,keyFor,clearKey,checkoutDialog,navigate,table,money,date}=ctx;
  const [cat,caps,countries]=await Promise.all([api('/api/platform/credits/catalogue'),api('/api/platform/payments/capabilities'),api('/api/platform/currencies')]);
  if(!view.active())return;document.body.classList.add('music-credits-view','finance-view');const signed=!!session.artist,x=signed?await api('/api/platform/credits'):{wallet:{available:0,lots:[]},purchases:[]};
  const supported=[...new Set([...(caps.enabled?caps.providers.flatMap(p=>p.currencies):[]),...(caps.manual_bank?.enabled&&caps.manual_bank.currency?[caps.manual_bank.currency]:[])])].filter(c=>countries.currencies.some(x=>x.code===c));
