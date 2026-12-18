@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const policy=require('../lib/publishing-policy'),{runtime}=require('./runtime.cjs');
 test('approved business copy and package projection preserve prices with approved annual Studio quantities and separate external benefits',async()=>{
- const x=policy.disclosure();assert.equal(x.business_description,'LAE-MUSIC is an AI-powered music creation, streaming and creator monetization platform.');
+ const x=policy.disclosure();assert.equal(x.business_description,'LAE-MUSIC helps creators make original Gospel songs, beats and instrumentals, publish eligible music and earn eligible streaming royalties.');
  assert.equal(x.external_uploads_enabled,true);assert.equal(x.external_upload_membership_required,true);assert.equal(x.generation_record_required,true);
  assert.deepEqual(Object.entries(x.packages).map(([id,p])=>[id,p.name,p.usd]),[['starter','Starter',6],['growth','Growth',10],['professional','Premium',20]]);
  for(const p of Object.values(x.packages)){assert.equal(p.externalUploadLimit,0);assert.equal(p.uploads,p.studioGenerations*2);assert.equal(p.tracksPerGeneration,2);assert.equal(p.additionalGenerationPrice.approved,false);}

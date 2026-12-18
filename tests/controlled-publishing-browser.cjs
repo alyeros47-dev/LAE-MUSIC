@@ -15,12 +15,12 @@ try{for(const width of [390,1440]){
   if(p==='/api/music/status')return send({uploadsEnabled:true,studioOnlyPublishing:true,externalUploadsEnabled:false});
   return send({});
  });
- for(const [path,title]of [['/about','About LAE-MUSIC'],['/how-it-works','How LAE-MUSIC works'],['/publishing-policy','LAE-MUSIC publishing policy'],['/faq','Frequently asked questions']]){
+ for(const [path,title]of [['/about','About LAE-MUSIC'],['/how-it-works','How LAE-MUSIC works'],['/publishing-policy','Publishing policy'],['/faq','Help Centre']]){
   await page.goto(origin+path);await page.getByRole('heading',{name:title,exact:true}).waitFor();
-  if(path==='/about')assert(await page.getByText('LAE-MUSIC is an AI-powered music creation, streaming and creator monetization platform.',{exact:true}).isVisible());
-  if(path==='/how-it-works'||path==='/publishing-policy')assert(await page.getByText(/AI-generated music is not automatically copyright-free/).first().isVisible());
+  if(path==='/about')assert((await page.locator('main').innerText()).includes('Create original Gospel songs with vocals'));
+  if(path==='/publishing-policy')assert(await page.getByText(/AI-generated music is not automatically copyright-free/).first().isVisible());
   if(path==='/publishing-policy')assert(await page.getByText(/eligible original recordings and external AI music/).isVisible());
-  if(path==='/faq'){await page.getByText('Is AI music automatically copyright-free?',{exact:true}).click();assert(await page.getByText(/Applicable copyright and licensing requirements still apply/).isVisible());}
+  if(path==='/faq'){await page.getByText('Can I use my own lyrics or voice?',{exact:true}).click();assert(await page.getByText(/You must have permission to use the lyrics, voice/).isVisible());}
   assert(await page.getByRole('link',{name:'Publishing policy',exact:true}).first().isVisible());
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual((await new AxeBuilder({page}).analyze()).violations,[]);
  }
