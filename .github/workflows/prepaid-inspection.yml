@@ -13,6 +13,11 @@ on:
         type: choice
         options: ['', backup, activate, verify]
         default: ''
+      release_family:
+        description: Approved production release family
+        type: choice
+        options: [credits, ambassadors]
+        default: credits
       production_baseline:
         description: Expected live commit before backup
         type: string
@@ -96,7 +101,16 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci --omit=dev
+      - name: Download verified Ambassador backup evidence
+        if: inputs.release_family == 'ambassadors' && inputs.production_operation != 'backup'
+        uses: actions/download-artifact@v4
+        with:
+          name: encrypted-production-credit-release
+          path: artifacts/backup-evidence
+          run-id: ${{ inputs.backup_run }}
+          github-token: ${{ github.token }}
       - name: Execute the authorized financial release operation
+        if: inputs.release_family != 'ambassadors' 
         env:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
@@ -104,6 +118,15 @@ jobs:
           LAE_CREDIT_RELEASE_BASELINE: ${{ inputs.production_baseline }}
           LAE_CREDIT_BACKUP_RUN: ${{ inputs.backup_run }}
         run: node scripts/production-credit-release.cjs
+      - name: Execute approved Ambassador release with historical preservation checks
+        if: inputs.release_family == 'ambassadors'
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          LAE_CREDIT_RELEASE_OPERATION: ${{ inputs.production_operation }}
+          LAE_CREDIT_RELEASE_BASELINE: ${{ inputs.production_baseline }}
+          LAE_CREDIT_BACKUP_RUN: ${{ inputs.backup_run }}
+        run: node scripts/ambassador-production-release.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

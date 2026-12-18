@@ -1,6 +1,6 @@
 # Affiliate upgrade and Founding Ambassadors — inspection release
 
-This release is isolated for management review. Production merge, financial activation and production migrations are not authorized. Production baseline: `06f3d169630ccb7d2544eb93cecb33fbab1db53a`.
+Management approved production merge and deployment on December 18, 2026. The release preserves live baseline `dabebbf9ea9434c79efbb1a8cc1f494838ea1e78`, including PR #84 instrumental generation. The application tree matches the verified inspection commit `e3eb0dea1babb2764bb0050f670573fec2f40726`; the release adds only backup/deployment safeguards and this documentation. Before merging, the release workflow must prove an encrypted database backup, full restoration and migration without changes to historical records. The prospective regular first/repeat policy is approved for activation, with existing lifetime commitments protected. Special Ambassador accrual and milestone payouts remain gated until management finalizes their previously reserved counting and withdrawal rules. No disbursement switch is enabled.
 
 ## Implemented business rules
 
@@ -75,3 +75,11 @@ Inspection entry points:
 6. After invitations, contracts, purchases, rewards or policy activation exist, retain the schema and ledgers. Disable prospective accrual through administrator policy, preserve earned entitlements, reconcile pending outbox work and use a reviewed forward correction. Never reset balances, delete history or blindly restore an older application version that does not know migrations 049/050.
 
 Remaining management decisions before production: counting interpretation and targets, milestone withdrawal conditions, final programme dates, review of inherited lifetime commitments and legal/compliance acceptance of programme terms. Live disbursements remain governed by the existing independently authorized Monnify configuration.
+
+## Authorized production procedure
+
+Use `prepaid-inspection.yml`, `release_family=ambassadors`, `production_operation=backup`, at the exact release branch and current live baseline. The private key for the encrypted backup is retained outside source control; only its matching public key is committed. Backup contains a consistent snapshot, original-table fingerprints and a verified restored copy. Migrations 049/050 are rehearsed, idempotent replay checked, and prospective policy activation is exercised on the restored copy only. Existing production records are not mutated by the backup workflow.
+
+After success, merge the exact tree into main. The existing Render service applies the additive migrations during startup. Run `activate` on the exact live main commit with `backup_run` pointing to the successful rehearsal. It requires identical source trees and unchanged environment configuration and activates only the regular prospective policy, through the audited business module. Special Ambassador settings and existing Monnify disbursement switches must remain off. Run `verify` with the same backup evidence for read-only final checks. All private reports and dumps are encrypted; the aggregate release summary contains no customer records or credentials.
+
+If a post-release issue occurs, preserve migrations 049/050 and financial history. Disable prospective policy through the existing owner control, then deploy a forward correction. Do not restore an old code revision that rejects these migrations or overwrite live data with the pre-release backup after new customer activity.
