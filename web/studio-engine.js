@@ -1,5 +1,10 @@
 // UI adapter only. The existing backend owns profiles, provider calls and quotas.
 export function musicRequest(brief, voiceProfile) {
+  if(brief.generationMode==='instrumental'){
+    const style=String(brief.instrumentalDescription||'').trim();
+    if(style.length<12||style.length>350)throw Error('Describe your beat or instrumental in 12–350 characters.');
+    return {generationMode:'instrumental',title:brief.title,style,rightsConfirmed:brief.rights==='on'||brief.rightsConfirmed===true,...(brief.duration?{duration:Math.round(parseFloat(brief.duration)*60)}:{})};
+  }
   const useVoice = brief.useVoice === "on" || brief.useVoice === true || voiceProfile?.requestedSavedVoice === true;
   if (
     useVoice &&

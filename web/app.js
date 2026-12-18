@@ -466,7 +466,7 @@ async function studio(view) {
 
 
   const studioArtistId=String(session.artist.id);
-  const updateMusicLength=()=>{const lyrics=musicForm.elements.lyrics.value,seconds=parseFloat(musicForm.elements.duration.value)*60,chars=Math.min(5000,seconds/60*900),maxWords=Math.max(15,Math.floor((seconds-12)/60*100)),words=lyrics.replace(/\[[^\]\n]*\]/g,' ').trim().split(/\s+/u).filter(Boolean).length;const box=$('music-length-status');box.textContent=lyrics.length+' / '+chars+' characters · '+words+' / '+maxWords+' suggested sung words.';box.classList.toggle('error',lyrics.length>chars||words>maxWords);};
+  const updateMusicLength=()=>{if(musicForm.elements.generationMode?.value==='instrumental')return;const lyrics=musicForm.elements.lyrics.value,seconds=parseFloat(musicForm.elements.duration.value)*60,chars=Math.min(5000,seconds/60*900),maxWords=Math.max(15,Math.floor((seconds-12)/60*100)),words=lyrics.replace(/\[[^\]\n]*\]/g,' ').trim().split(/\s+/u).filter(Boolean).length;const box=$('music-length-status');box.textContent=lyrics.length+' / '+chars+' characters · '+words+' / '+maxWords+' suggested sung words.';box.classList.toggle('error',lyrics.length>chars||words>maxWords);};
   musicForm.addEventListener('input',updateMusicLength);musicForm.addEventListener('change',updateMusicLength);updateMusicLength();
   const verifyStudioSession=async()=>{
     if(!await refreshSession())throw Error('Your connection could not be verified. Your draft is saved; retry when online.');
@@ -537,7 +537,7 @@ async function studio(view) {
   };
   bindForm(musicForm, async b => {
     await verifyStudioSession();
-    if(['male','female'].includes(b.voice))b.style=b.style+'\nLead vocals: generic '+b.voice+' voice.';
+    if(b.generationMode!=='instrumental'&&['male','female'].includes(b.voice))b.style=b.style+'\nLead vocals: generic '+b.voice+' voice.';
     const payload = musicRequest(b,voiceProfile);
     const scope = 'music:' + session.artist.id;
     let x; try { x = await api('/api/music/sonic/create', 'POST', payload, { headers: { 'Idempotency-Key': keyFor(scope,payload) } }); } catch(error) { if(error.status===502)clearKey(scope); throw error; } if(x.status==='failed'){clearKey(scope);throw Error(x.error||'This generation failed. Its credit has been released. You may prepare a new request.');}
