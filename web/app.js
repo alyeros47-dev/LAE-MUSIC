@@ -1,3 +1,4 @@
+import {CREDIT_PURCHASE,rememberCreditCheckout,creditPaymentReturn} from './credit-payment-return.js';
 import {ambassadorPage,ambassadorAdminPage} from './ambassadors.js';
 import {creditsPage,directAffiliatePage,prepaidAdminPage,rememberDirectReferral,savedDirectReferral} from './prepaid.js';
 import {artistProfileMarkup,bindArtistProfile,musicUploadMarkup,captureUploadFiles} from './artist-interface.js';
@@ -361,7 +362,7 @@ async function purchasesPage(view,intro){
   const checkout=new URL(location.href).searchParams.get('checkout');
   if(checkout){
     if(!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(checkout)){view.set(heading('YOUR PAYMENT','Check your payment link.','Use the original link. You do not need to pay again.'));return;}
-    let status,error;try{status=(await api('/api/platform/payments/checkouts/'+checkout)).checkout;if(status.status!=='paid'){view.set(heading('YOUR PAYMENT','Checking your payment…','You do not need to pay again.'));status=(await api('/api/platform/payments/checkouts/'+checkout+'/verify','POST',{})).checkout;}}catch(failure){error=failure;}
+    let status,error;try{status=(await api('/api/platform/payments/checkouts/'+checkout)).checkout;if(status.order_kind===CREDIT_PURCHASE)return creditPaymentReturn(view,new URL(location.href),{...dashboardContext(),session,initialCheckout:status});if(status.status!=='paid'){view.set(heading('YOUR PAYMENT','Checking your payment…','You do not need to pay again.'));status=(await api('/api/platform/payments/checkouts/'+checkout+'/verify','POST',{})).checkout;}}catch(failure){error=failure;}
     if(status?.status!=='paid'){view.set(heading('YOUR PAYMENT',error?.status===404?'Use the account that paid.':'Your payment is not confirmed yet.','Keep your payment reference. You do not need to pay again.')+(error?.status===404?buttonLink('/account?role=artist','Open My account'):'<button class="button" id="artist-return-check">Check payment again</button>'));if($('artist-return-check'))$('artist-return-check').onclick=()=>route(true);return;}
     if(!await refreshSession())throw Error('Your payment is verified. Reconnect to refresh your account; do not pay again.');
   }
@@ -402,11 +403,11 @@ async function beginCreditPayment(order,options={}){
  if(q.total_payable_minor!==options.expectedTotalMinor){const error=Error('The exchange rate changed. Review the updated total before paying.');error.paymentQuote=q;throw error;}
  const payload={quote_id:q.id};saved.started=true;
  let result;try{result=await api('/api/platform/checkout','POST',payload,{headers:{'Idempotency-Key':keyFor('checkout:'+q.id,payload)}});}catch(error){if(error instanceof TypeError)throw Error('The payment connection was interrupted. Press I want to pay again to resume the same payment.');throw error;}const c=result.checkout;
- if(c.status==='paid'){clearKey('checkout:'+q.id);await refreshSession();toast('Payment verified. Your credits are available.');route();return;}
+ if(c.status==='paid'){clearKey('checkout:'+q.id);rememberCreditCheckout(c,session.artist.id);navigate('/credits?checkout='+encodeURIComponent(c.id));return;}
  let target;try{target=new URL(c.checkout_url);}catch{}
  const hosts=caps.mode==='live'?(provider.id==='monnify'?['sdk.monnify.com','checkout.monnify.com']:provider.id==='paystack'?['checkout.paystack.com']:['checkout.flutterwave.com']):['sandbox.sdk.monnify.com','checkout.paystack.com','checkout.flutterwave.com'];
  if(c.status!=='ready'||c.mode!==caps.mode||!target||target.protocol!=='https:'||target.username||target.password||target.port||!hosts.includes(target.hostname))throw Error('Your payment is awaiting confirmation. Keep this reference: '+String(c.reference||c.id||order.id)+'.');
- window.location.assign(target.href);
+ rememberCreditCheckout(c,session.artist.id);window.location.assign(target.href);
 }
 function reviewCheckout(orderId,caps,{validityDays=null,preferredCurrency=null}={}){
   if(!caps.enabled||!['sandbox','live'].includes(caps.mode))return;

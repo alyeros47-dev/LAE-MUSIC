@@ -4,6 +4,14 @@ on:
     branches: [feature/prepaid-credits-lifetime-affiliates, fix/customer-credit-processing-fees]
   workflow_dispatch:
     inputs:
+      credit_payment_checks:
+        description: Isolated payment recovery integration checks; synthetic provider only
+        type: boolean
+        default: false
+      credit_payment_incident:
+        description: Inspect aggregate credit-payment status without exporting customer records or charging
+        type: boolean
+        default: false
       read_only_readiness:
         description: Verify the existing production accounts without mutations or paid requests
         type: boolean
@@ -155,3 +163,50 @@ jobs:
           name: encrypted-prepaid-production-readiness
           path: artifacts/prepaid-readiness/report.encrypted.json
           retention-days: 7
+
+  credit-payment-incident-inspection:
+    if: github.event_name == 'workflow_dispatch' && inputs.credit_payment_incident && github.ref == 'refs/heads/fix/verified-credit-studio-access'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --omit=dev
+      - name: Read-only payment check; counts only, no identifiers, customer export, artifacts or charges
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          CREDIT_PAYMENT_INCIDENT: inspect
+        run: node scripts/credit-payment-incident.cjs
+
+  credit-payment-recovery-checks:
+    if: github.event_name == 'workflow_dispatch' && inputs.credit_payment_checks && github.ref == 'refs/heads/fix/verified-credit-studio-access'
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: credit_recovery_fixture_only
+          POSTGRES_DB: lae_music_ci
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 15
+    env:
+      LAE_DB_TESTS: 'true'
+      DATABASE_URL: postgres://postgres:credit_recovery_fixture_only@127.0.0.1:5432/lae_music_ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Recovery boundaries, existing checkout safeguards and worker tests
+        run: node tests/credit-payment-recovery.test.cjs && node tests/checkout.test.cjs && node tests/monnify-reconciliation.test.cjs
+      - name: Real database; original amounts, account ownership and exact-once grants; provider entirely mocked
+        run: node tests/credit-payment-recovery-postgres.cjs && node tests/prepaid-credits-postgres.cjs && node tests/monnify-postgres.cjs
