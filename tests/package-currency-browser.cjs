@@ -35,10 +35,7 @@ const {createExchangeRates}=require('../lib/exchange-rates');
   });
   const prices=()=>page.locator('#page [data-price-key]');
   const change=async(country,currency)=>{await page.locator('#currency-trigger').click();await page.getByLabel('Your country',{exact:true}).selectOption(country);await page.getByRole('button',{name:'Use this currency',exact:true}).click();await page.waitForFunction(currency=>[...document.querySelectorAll('#page [data-price-key]')].every(n=>n.textContent.includes(currency)),currency);};
-  await page.goto(origin+'/start');await page.getByRole('heading',{name:'Music Generation Pack · $6',exact:true}).waitFor();
-  await page.getByText('≈ NGN 9,600.00',{exact:true}).waitFor();assert.equal(await prices().count(),1);
-  await change('GH','GHS');assert.equal((await prices().innerText()).replace(/\s/g,' '),'≈ GHS 72.00');
-  await page.reload();await page.getByText('≈ GHS 72.00',{exact:true}).waitFor();
+  await page.goto(origin+'/start');await page.getByRole('heading',{name:'Prepaid music credits',exact:true}).waitFor();assert.equal(await page.getByRole('link',{name:'Buy Credits',exact:true}).getAttribute('href'),'/credits');assert.equal(await prices().count(),0);await change('GH','GHS');await page.reload();await page.getByRole('heading',{name:'Prepaid music credits',exact:true}).waitFor();
   for(const [path,count]of [['/external-upload-packages',3],['/premium',6]]){
    await page.goto(origin+path);await page.waitForFunction(count=>document.querySelectorAll('#page [data-price-key]').length===count,count);
    await page.waitForFunction(()=>[...document.querySelectorAll('#page [data-price-key]')].every(n=>n.textContent.includes('GHS')));
@@ -47,9 +44,9 @@ const {createExchangeRates}=require('../lib/exchange-rates');
    await change('GH','GHS');
   }
   launch=false;await page.goto(origin+'/start');await page.getByRole('heading',{name:'Choose your artist package.',exact:true}).waitFor();await change('NG','NGN');assert.deepEqual((await prices().allTextContents()).map(s=>s.replace(/\s/g,' ')),['≈ NGN 9,600.00','≈ NGN 16,000.00','≈ NGN 32,000.00']);
-  launch=true;artist=true;await page.goto(origin+'/start');await page.locator('#buy-launch-pack').waitFor();await page.locator('#buy-launch-pack').click();await page.getByRole('heading',{name:'10 music generations',exact:true}).waitFor();await page.locator('#action-dialog [data-price-key]').getByText('≈ NGN 9,600.00',{exact:true}).waitFor();assert((await page.locator('#action-dialog').innerText()).includes('6.00'));await page.locator('#action-dialog button[aria-label="Close dialog"]').click();
-  unavailable=true;await page.reload();await page.getByText('Local estimate unavailable · USD price applies',{exact:true}).waitFor();assert((await page.locator('#page').innerText()).includes('Music Generation Pack · $6'));unavailable=false;
+  launch=true;artist=true;await page.goto(origin+'/start');await page.getByRole('heading',{name:'Prepaid music credits',exact:true}).waitFor();assert.equal(await page.locator('#buy-launch-pack').count(),0);
+  unavailable=true;await page.goto(origin+'/external-upload-packages');await page.getByText('Local estimate unavailable · USD price applies',{exact:true}).first().waitFor();assert(!(await page.locator('#page').innerText()).includes('Music Generation Pack'));unavailable=false;
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);await context.close();
-  console.log('PASS package currency at '+width+': generation pack and purchase review, all annual/external/Premium plans, currency changes, persistence, honest outage; no purchase writes.');
+  console.log('PASS package currency at '+width+': current credit-store link, unchanged annual/external/Premium plans, currency changes, persistence, honest outage; no purchase writes.');
  }}finally{await browser.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

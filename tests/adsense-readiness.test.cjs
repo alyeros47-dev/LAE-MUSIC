@@ -23,9 +23,9 @@ test('verification uses the supplied publisher; exact loader is gated until publ
  const staging=await runtime({env:{NODE_ENV:'staging',LAE_ADSENSE_SCRIPT_ENABLED:'1'}});assert(!(await staging.request('/about')).text.includes('adsbygoogle.js'));
 });
 test('current package and publishing copy preserves actual rules without promising free external uploads or completed payouts',()=>{
- const external=info.page('/external-upload-packages').html;for(const plan of Object.values(require('../config/external-upload-packages.json').plans)){assert(external.includes('$'+(plan.usd_minor/100).toFixed(2)+'/year: '+plan.songs+' songs.'));}assert(external.includes('do not include Studio generations'));assert(external.includes('before your first royalty withdrawal'));
- const policy=info.page('/publishing-policy').html;assert(policy.includes('External AI recordings require a separate active external-upload package'));assert(policy.includes('completed generation record'));assert(policy.includes('not automatically copyright-free'));
- assert(info.page('/how-it-works').html.includes('first 100 verified artists'));assert(info.page('/affiliate-program').html.includes('programme is paused'));assert.equal(require('../config/affiliate-payouts.json').enabled,false);
+ const external=info.page('/external-upload-packages').html;for(const plan of Object.values(require('../config/external-upload-packages.json').plans)){assert(external.includes('$'+(plan.usd_minor/100).toFixed(2)+'/year: '+plan.songs+' songs.'));}assert(external.includes('do not include Studio generations'));assert(external.includes('before the first royalty withdrawal'));
+ const policy=info.page('/publishing-policy').html;assert(policy.includes('separate external-upload package'));assert(policy.includes('completed generation record'));assert(policy.includes('not automatically copyright-free'));
+ assert(info.page('/how-it-works').html.includes('Beat / Instrumental'));assert(info.page('/affiliate-program').html.includes('verified music-credit purchases'));assert.equal(require('../config/affiliate-payouts.json').enabled,false);
  for(const path of ['/privacy','/terms','/contact','/external-upload-packages'])assert(info.sitemap().includes('<loc>https://lae-music.com'+path+'</loc>'));
  const shell=fs.readFileSync('web/index.html','utf8');assert(!/adsbygoogle\.push|enable_page_level_ads|data-ad-slot/.test(shell));
 });

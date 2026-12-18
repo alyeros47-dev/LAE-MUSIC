@@ -13,11 +13,11 @@ test('all public information is in the first HTML response without login, cookie
  }
  assert.equal(titles.size,publicInfo.PATHS.length);
 });
-test('launch pricing is separate from unchanged annual memberships and affiliate rates stay preserved while promotions pause',()=>{
- const artist=publicInfo.page('/how-it-works').html,affiliate=publicInfo.page('/affiliate-program').html,config=require('../lib/affiliate-framework').disclosure();
- for(const text of ['Music Generation Pack — $6','10 complete AI music generations','up to 20 song outputs','first 100 verified artists','every 24 hours','seven full UTC days','your allocation is $10'])assert(artist.includes(text),text);
- assert(!artist.includes('Growth — $10/year'));assert(!artist.includes('Premium — $20/year'));assert(affiliate.includes('programme is paused'));assert(!affiliate.includes('20% direct'));
- assert.equal(config.individual_premium_rates.direct,20);assert.equal(config.individual_premium_rates.quarterly_team,10);
+test('public credit pricing describes the current model while existing memberships and listener subscriptions remain unchanged',()=>{
+ const artist=publicInfo.page('/how-it-works').html,credits=publicInfo.page('/start').html,affiliate=publicInfo.page('/affiliate-program').html;
+ for(const text of ['25 LAE-MUSIC credits','$0.75','$1.50','30 days','Beat / Instrumental','seven full UTC days','50%'])assert(artist.includes(text),text);
+ for(const text of ['50 credits — $1.50','75 credits — $2.25','125 credits — $3.75','250 credits — $7.50','500 credits — $15.00','1,250 credits — $37.50'])assert(credits.includes(text),text);
+ assert(!/Generation Pack|first 100|quarterly team|Founding Ambassador|15%/.test(credits+affiliate));
  const plans=require('../lib/publishing-policy').packages();assert.equal(plans.starter.studioGenerations,3);assert.equal(plans.growth.studioGenerations,6);assert.equal(plans.professional.studioGenerations,15);
  const pricing=require('../lib/premium-pricing').catalog();for(const p of pricing.plans)assert(publicInfo.page('/premium').html.includes('$'+(p.usd_minor/100).toFixed(2)+' for '+p.days));
 });

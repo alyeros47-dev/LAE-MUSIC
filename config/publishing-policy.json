@@ -3,9 +3,9 @@
   "external_uploads_enabled": true,
   "generation_record_required": true,
   "package_allowances_status": "annual_memberships",
-  "business_description": "LAE-MUSIC is an AI-powered music creation, streaming and creator monetization platform.",
+  "business_description": "LAE-MUSIC helps creators make original Gospel songs, beats and instrumentals, publish eligible music and earn eligible streaming royalties.",
   "business_details": [
-    "Our platform enables independent creators to generate original AI-powered music using our integrated music production studio, publish their completed songs on LAE-MUSIC, and earn revenue from eligible streaming activity.",
+    "Creators can make original songs with vocals or beats and instrumentals in Music Studio. A standard generation uses 25 LAE-MUSIC credits; current pricing, validity and the full payment total are shown in the credit store.",
     "Listeners can discover and stream eligible music published on LAE-MUSIC.",
     "Creators may also publish eligible original recordings, external AI music and previously released songs with distribution rights using a separate annual external-upload package and account-linked upload codes."
   ],
@@ -36,12 +36,16 @@
       "answer": "Yes. Bring your own original lyrics and musical direction into LAE-MUSIC Studio, subject to its current content policies, and generate the completed song there."
     },
     {
+      "question": "Can I create beats or instrumental music?",
+      "answer": "Yes. Choose Beat / Instrumental in Music Studio, enter a title and describe the music you want. Lyrics and a singing voice are not required. A standard instrumental request uses 25 music credits, just like a vocal song."
+    },
+    {
       "question": "What proves that a song was generated here?",
       "answer": "Studio releases retain their completed generation records and original-audio checks. External releases use separate account-linked upload codes, verified upload-package allowances and rights declarations."
     },
     {
-      "question": "What are the artist package prices?",
-      "answer": "Annual packages: Starter $6/year includes 3 generations and up to 6 tracks; Growth $10/year includes 6 generations and up to 12 tracks; Premium $20/year includes 15 generations and up to 30 tracks. Each generation produces two separate tracks with individual publishing codes. Additional-generation prices remain configurable pending approval. Existing purchased benefits are preserved. External-upload packages are sold separately and do not include Studio generations."
+      "question": "How do I buy music-generation credits?",
+      "answer": "Buy prepaid Music Credits from the credit store. One standard generation uses 25 credits. The current price, package quantities, validity and full payment total are shown before payment. Existing artist memberships and publishing entitlements keep their recorded benefits; listener Premium is separate."
     },
     {
       "question": "Is AI music automatically copyright-free?",
