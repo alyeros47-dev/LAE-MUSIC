@@ -231,3 +231,5 @@ require('./monnify-reconciliation.test.cjs');
 require('./artist-package-commissions.test.cjs');
 
 require('./creator-milestones.test.cjs');
+
+require('./founding-ambassadors.test.cjs');
