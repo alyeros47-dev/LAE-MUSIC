@@ -1,0 +1,57 @@
+name: Founding Ambassador programme inspection
+on:
+  push:
+    branches: [inspection/affiliate-ambassadors-review]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  programme:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: lae_test
+          POSTGRES_PASSWORD: local_ci_only
+          POSTGRES_DB: lae_music_ci
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 15
+    env:
+      DATABASE_URL: postgres://lae_test:local_ci_only@127.0.0.1:5432/lae_music_ci
+      LAE_DB_TESTS: 'true'
+      LAE_AMBASSADOR_SCREENSHOTS: artifacts/founding-ambassadors
+      LAE_PREPAID_SCREENSHOTS: artifacts/regular-affiliates
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test && node --test tests/ambassador-deploy.test.cjs
+      - run: node --test tests/founding-ambassadors-postgres.cjs tests/prepaid-credits-postgres.cjs tests/monnify-postgres.cjs
+      - run: node tests/prepaid-migration.cjs && node tests/prepaid-denomination-migration.cjs && node tests/credit-processing-charges-postgres.cjs
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/founding-ambassadors-browser.cjs && node tests/prepaid-browser.cjs && node tests/studio-interface-browser.cjs && node tests/artist-interface-browser.cjs && npm run test:player:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: founding-ambassador-desktop-mobile
+          path: artifacts/
+      - run: docker build -f deploy/creator-inspection.Dockerfile -t ambassador-inspection .
+  inspection:
+    needs: programme
+    if: github.repository == 'alyeros47-dev/LAE-MUSIC' && github.ref == 'refs/heads/inspection/affiliate-ambassadors-review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exact-commit deployment to the existing free keyless inspection service only
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+        run: node scripts/deploy-ambassador-inspection.cjs
