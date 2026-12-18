@@ -1,4 +1,5 @@
 require('./android-app-links.test.cjs');
+require('./instrumental-mode.test.cjs');
 'use strict';
 require('./prepaid-provider.test.cjs');
 require('./payment-purchase-total.test.cjs');

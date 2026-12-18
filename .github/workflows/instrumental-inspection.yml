@@ -1,0 +1,59 @@
+name: Instrumental Studio inspection
+on:
+  push:
+    branches: [feature/studio-instrumental-generation]
+permissions:
+  contents: read
+concurrency:
+  group: instrumental-studio-inspection
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: lae_test
+          POSTGRES_PASSWORD: isolated_instrumental_fixture
+          POSTGRES_DB: lae_music_ci
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 15
+    env:
+      DATABASE_URL: postgres://lae_test:isolated_instrumental_fixture@127.0.0.1:5432/lae_music_ci
+      LAE_DB_TESTS: 'true'
+      LAE_INSTRUMENTAL_ARTIFACTS: artifacts/instrumental
+      LAE_STUDIO_ARTIFACTS: artifacts/vocal-studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test && node --test tests/instrumental-deploy.test.cjs
+      - run: node --test tests/prepaid-credits-postgres.cjs tests/launch-release-postgres.cjs
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/instrumental-browser.cjs && node tests/studio-interface-browser.cjs && npm run test:player:browser
+      - name: Build only the keyless existing inspection image
+        run: docker build -f deploy/creator-inspection.Dockerfile -t instrumental-inspection .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: instrumental-studio-test-evidence
+          path: artifacts/
+  inspection:
+    needs: verify
+    if: github.repository == 'alyeros47-dev/LAE-MUSIC' && github.ref == 'refs/heads/feature/studio-instrumental-generation'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Deploy this exact commit only to the existing free inspection service
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+        run: node scripts/deploy-instrumental-inspection.cjs

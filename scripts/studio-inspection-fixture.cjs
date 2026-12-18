@@ -27,9 +27,10 @@ async function mutate(req,p,url,state){
   state.credits--;result={title:b.title||'Inspection praise',lyrics:'[Inspection simulation — original preview text]\n[Verse]\nWe lift our hearts in grateful praise\nYour faithful love lights all our days\n[Chorus]\nTogether we sing, together we rise\nWith hope and joy beneath Your skies',style:style.description+' Original Gospel arrangement with a complete ending; follow the supplied lyric languages.',inspection_simulation:true};state.records.unshift({...result,id:String(state.records.length+1),created_at:new Date().toISOString()});
  }else if(p==='/api/music/sonic/create'){
   if(!state.generations)throw Object.assign(Error('The two inspection music examples have been used. Reset samples on the inspection page.'),{status:402});
-  if(b.useVoice&&!state.voice)throw Object.assign(Error('No ready inspection persona is available.'),{status:409});
-  require('../lib/studio-limits').validateLyrics(String(b.lyrics||''),b.duration||180);if(!b.title||String(b.style||'').length<3)throw Object.assign(Error('Enter a title and music style.'),{status:400});
-  state.generations--;result={task_id:'inspection-'+crypto.randomUUID(),title:b.title,created_at:new Date().toISOString(),status:'succeeded',inspection_simulation:true};state.jobs.unshift(result);
+  const instrumental=require('../lib/instrumental-mode').prepare(b);
+  if(!instrumental&&b.useVoice&&!state.voice)throw Object.assign(Error('No ready inspection persona is available.'),{status:409});
+  if(!instrumental)require('../lib/studio-limits').validateLyrics(String(b.lyrics||''),b.duration||180);if(!b.title||String(b.style||'').length<3)throw Object.assign(Error('Enter a title and music style.'),{status:400});
+  state.generations--;result={task_id:'inspection-'+crypto.randomUUID(),title:b.title,...(instrumental?{generationMode:'instrumental'}:{}),created_at:new Date().toISOString(),status:'succeeded',inspection_simulation:true};state.jobs.unshift(result);
  }else if(p==='/api/music/sonic/upload-code'){
   const job=state.jobs.find(j=>j.task_id===b.task_id);if(!job)throw Object.assign(Error('No matching inspection recording.'),{status:404});result={uploadCode:'F'.repeat(36),title:job.title,inspection_simulation:true};
  }else if(p==='/api/voice/upload'){
