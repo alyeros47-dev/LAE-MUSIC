@@ -138,8 +138,8 @@ export function bindStudioWorkflow({
   try {
     const saved = JSON.parse(localStorage.getItem(musicKey));
     voiceProfile.requestedSavedVoice = saved?.useVoice === true;
-    for (const name of ["title", "lyrics", "style", "duration"])
-      if (typeof saved?.[name] === "string")
+    for (const name of ["title", "lyrics", "style", "duration", "generationMode", "instrumentalDescription"])
+      if (musicForm.elements[name] && typeof saved?.[name] === "string")
         musicForm.elements[name].value = saved[name];
   } catch {}
   musicForm.addEventListener("input", (event) => {
@@ -150,7 +150,7 @@ export function bindStudioWorkflow({
         musicKey,
         JSON.stringify(
           {...Object.fromEntries(
-            ["title", "lyrics", "style", "duration"].map((name) => [
+            ["title", "lyrics", "style", "duration", "generationMode", "instrumentalDescription"].filter(name=>musicForm.elements[name]).map((name) => [
               name,
               musicForm.elements[name].value,
             ]),
@@ -184,6 +184,7 @@ export function bindStudioWorkflow({
       )
     )
       return;
+    musicForm.dispatchEvent(new Event("studio-vocal-mode"));
     for (const [name, value] of Object.entries(values))
       musicForm.elements[name].value = value;
     musicForm.dispatchEvent(new Event("input", { bubbles: true }));

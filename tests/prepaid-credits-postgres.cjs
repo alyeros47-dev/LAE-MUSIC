@@ -69,6 +69,33 @@ test('prepaid financial lifecycle on isolated PostgreSQL',{skip:process.env.LAE_
  const wallet=await app.request('/api/generation/wallet',{headers:{cookie}});assert.equal(wallet.status,200,wallet.text);assert.equal(wallet.json().credits,2);const allowance=await app.request('/api/artist/studio-allowance',{headers:{cookie}});assert.equal(allowance.json().remaining_generations,2);assert.equal(allowance.json().prepaid.available,50);assert.equal(o.credit_terms.quantity,50);assert.equal(o.credit_terms.generations,2);const catalog=await app.request('/api/platform/credits/catalogue');assert.equal(catalog.json().unit_minor,3);assert.equal(catalog.json().generation_unit_minor,75);assert.equal(catalog.json().minimum_quantity,50);const estimate=await app.request('/api/platform/credits/estimate?quantity=50&currency=USD');assert.equal(estimate.status,200,estimate.text);assert.equal(estimate.json().purchase_minor,150);assert.equal(estimate.json().service_charge_minor,0);assert.equal(estimate.json().total_payable_minor,150);const bad=await app.request('/api/platform/credits/purchase',{method:'POST',headers:{...headers,'idempotency-key':key()},body:{quantity:51,settings_id:String(settings.id),validity_accepted:true}});assert.equal(bad.status,400);const anon=await app.request('/api/platform/credits');assert.equal(anon.status,401);const admin=await app.request('/api/platform/admin/prepaid');assert.equal(admin.status,401);
  const down=await pool.connect();try{await assert.rejects(down.query(require('node:fs').readFileSync('feature-migrations/046-prepaid-direct-referrals.down.sql','utf8')),/Financial activity exists/);}finally{await down.query('ROLLBACK');down.release();}
  });
+ await t.test('instrumental handler uses 25 paid credits once, restores confirmed failures and never spends lyrics credits',async()=>{
+  await configure({});await cap(10000);const id=await user('instrumental_buyer');await settle(await buy(id,2));
+  const beforeLyrics=(await pool.query('SELECT delta,reason FROM generation_ledger WHERE creator_id=$1 ORDER BY id',[id])).rows;
+  const vm=require('node:vm'),fs=require('node:fs');let network=0,outcome='reject';
+  const task='instrumental_fixture_'+key().replaceAll('-','');
+  const sandbox={module:{exports:{}},console,process:{env:{MUSICAPI_API_KEY:'fixture-only'}},URL,AbortController,setTimeout,clearTimeout,require:require('node:module').createRequire(require('node:path').resolve('musicapi-sonic.js')),fetch:async(_url,opt)=>{
+   if(opt.method==='POST'){network++;const payload=JSON.parse(opt.body);assert.equal(payload.make_instrumental,true);assert.equal(payload.task_type,'create_music');assert.equal(payload.custom_mode,false);assert(!('prompt' in payload));assert(!('persona_id' in payload));assert(payload.gpt_description_prompt.includes('Gospel'));return outcome==='reject'?{ok:false,status:400,json:async()=>({error:'Rejected fixture brief'})}:outcome==='uncertain'?{ok:false,status:503,json:async()=>({error:'Fixture timeout'})}:{ok:true,status:200,json:async()=>({task_id:task})};}
+   return {ok:true,status:200,json:async()=>({status:'succeeded',data:[0,1].map(i=>({clip_id:'instrumental_fixture_clip_'+i,title:'Original prayer piano',audio_url:'https://cdn1.suno.ai/fixture-instrumental-'+i+'.mp3',state:'completed'}))})};
+  }};vm.runInNewContext(fs.readFileSync('musicapi-sonic.js','utf8'),sandbox);
+  async function run(path,body,requestKey=key()){
+   const req={method:body?'POST':'GET',url:path,headers:{'idempotency-key':requestKey},async*[Symbol.asyncIterator](){if(body)yield Buffer.from(JSON.stringify(body));}},res={writeHead(status){this.status=status;},end(text){this.data=JSON.parse(text);}};
+   await sandbox.module.exports(req,res,path.split('?')[0],{me:async()=>({id}),pool,validOrigin:()=>true});return res;
+  }
+  const brief={generationMode:'instrumental',title:'Original prayer piano',style:'Peaceful Gospel piano, soft strings, 70 BPM and a complete ending.',rightsConfirmed:true,duration:180,useVoice:true};
+  assert.equal((await C.wallet(pool,id)).available,50);
+  assert.equal((await run('/api/music/sonic/create',brief)).status,502);assert.equal((await C.wallet(pool,id)).available,50);
+  outcome='success';const requestKey=key(),created=await run('/api/music/sonic/create',brief,requestKey);assert.equal(created.status,200,JSON.stringify(created.data));assert.equal((await C.wallet(pool,id)).available,25);
+  const replay=await run('/api/music/sonic/create',brief,requestKey);assert.equal(replay.status,200);assert.equal(replay.data.task_id,task);assert.equal(network,2);assert.equal((await C.wallet(pool,id)).available,25);
+  const conflict=await run('/api/music/sonic/create',{title:brief.title,lyrics:'Original lyrics with enough words for a vocal song.',style:brief.style,duration:180},requestKey);assert.equal(conflict.status,409);assert.equal(network,2);
+  const result=await run('/api/music/sonic/status?id='+task);assert.equal(result.data.status,'succeeded');assert.equal(result.data.songs.length,2);assert.equal((await C.wallet(pool,id)).available,25);
+  assert.equal((await pool.query("SELECT COUNT(*)::int AS n FROM prepaid_usage WHERE artist_id=$1 AND state='completed'",[id])).rows[0].n,1);
+  // A transport failure after possible provider acceptance must retain the
+  // reservation for reconciliation, preserving existing duplicate-spend safety.
+  outcome='uncertain';const uncertain=await run('/api/music/sonic/create',{...brief,title:'Second original instrumental'});assert.equal(uncertain.data.status,'verification_required');assert.equal((await C.wallet(pool,id)).available,0);
+  assert.equal((await pool.query("SELECT COUNT(*)::int AS n FROM prepaid_usage WHERE artist_id=$1 AND state='reserved'",[id])).rows[0].n,1);
+  assert.deepEqual((await pool.query('SELECT delta,reason FROM generation_ledger WHERE creator_id=$1 ORDER BY id',[id])).rows,beforeLyrics);
+ });
  await t.test('automatic provider capacity refresh preserves in-flight obligations, never buys provider units and fails closed',async()=>{
   const P=require('../lib/prepaid-provider');let calls=0;
   const options={force:true,env:{MUSICAPI_API_KEY:'fixture-only'},fetchImpl:async(url,o)=>{assert.equal(url,'https://api.musicapi.ai/api/v1/get-credits');assert.equal(o.method,'GET');calls++;return {ok:true,json:async()=>({credits:1300,extra_credits:0})};}};
