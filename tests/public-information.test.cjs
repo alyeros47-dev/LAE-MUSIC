@@ -23,7 +23,7 @@ test('public credit pricing describes the current model while existing membershi
 });
 test('existing publishing and full refund terms remain present and no unapproved extra-generation price is advertised',()=>{
  const policy=require('../lib/financial-policy').disclosure(),publishing=publicInfo.page('/publishing-policy').html;
- for(const key of ['complaints','royalties','artist','premium','studio','currency'])assert(publishing.includes(policy[key].replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')));
+ for(const key of ['complaints','royalties','artist','premium','studio','currency'])assert(publishing.includes(policy[key].replaceAll('an artist','a Creator').replaceAll('artist','Creator').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')));
  assert(publishing.includes('not automatically copyright-free'));assert(publishing.includes('one-use code'));assert(!/\$2(?:\.00)? per|\$1\.80 per|\$1\.50 per/.test(publicInfo.page('/start').html));
 });
 test('canonical aliases and tracking query strings do not create duplicate information pages or reflect user input',async()=>{
@@ -66,4 +66,17 @@ test('customer royalty and payout copy keeps eligibility and schedule without in
  assert.equal(payout.withdrawal_fee_percent,3);assert.equal(payout.admin_review_required,true);
  assert.deepEqual(payout.minimums,{NGN:500000,USD:400});
  assert.doesNotMatch(payout.notice,/merchant approval|not enabled|not connected/i);
+});
+
+test('Creator onboarding and the royalty pool explain current benefits without changing the signed agreement',()=>{
+ const guide=publicInfo.page('/how-it-works').html;
+ assert.match(guide,/role=creator&amp;mode=register/);
+ assert.match(guide,/five existing songs/);
+ assert.match(guide,/one free generation/);
+ assert.match(guide,/every 24 hours/);
+ assert.match(guide,/href="\/creator-royalty-pool"/);
+ const pool=publicInfo.page('/creator-royalty-pool').html;
+ for(const text of ['50% to the Creator Royalty Pool','50% to LAE-MUSIC','qualifying Premium','seven full UTC days','$20 before any adjustments'])assert(pool.includes(text),text);
+ for(const path of publicInfo.PATHS)assert.doesNotMatch(publicInfo.page(path).html.replace(/<[^>]+>/g,''),/\bartists?\b/i,path);
+ assert.deepEqual(require('../lib/creator-agreement').disclosure().sections,require('../config/music-creator-agreement.json').sections);
 });

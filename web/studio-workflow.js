@@ -69,7 +69,7 @@ export function bindStudioWorkflow({
     by("studio-code-status").textContent = valid
       ? "Your upload code is ready. Keep it with “" +
         title +
-        "”. The server checks ownership, title and one-time use. The server also checks the generated audio and your artist-plan entitlement."
+        "”. The server checks ownership, title and one-time use. The server also checks the generated audio and your Creator-plan entitlement."
       : "Upload codes are available for each successfully generated song below. Lyrics generation alone does not issue a publishing code.";
   }
   form.addEventListener('studio-upload-code-ready',event=>{setUploadCode(event.detail.uploadCode,event.detail.title);persist();});
