@@ -43,7 +43,7 @@ const {createExchangeRates}=require('../lib/exchange-rates');
    assert((await prices().allTextContents()).every(s=>s.includes('NGN')));
    await change('GH','GHS');
   }
-  launch=false;await page.goto(origin+'/start');await page.getByRole('heading',{name:'Choose your artist package.',exact:true}).waitFor();await change('NG','NGN');assert.deepEqual((await prices().allTextContents()).map(s=>s.replace(/\s/g,' ')),['≈ NGN 9,600.00','≈ NGN 16,000.00','≈ NGN 32,000.00']);
+  launch=false;await page.goto(origin+'/start');await page.getByRole('heading',{name:'Choose your Creator package.',exact:true}).waitFor();await change('NG','NGN');assert.deepEqual((await prices().allTextContents()).map(s=>s.replace(/\s/g,' ')),['≈ NGN 9,600.00','≈ NGN 16,000.00','≈ NGN 32,000.00']);
   launch=true;artist=true;await page.goto(origin+'/start');await page.getByRole('heading',{name:'Prepaid music credits',exact:true}).waitFor();assert.equal(await page.locator('#buy-launch-pack').count(),0);
   artist=false;unavailable=true;await page.goto(origin+'/external-upload-packages');await page.getByText('Local estimate unavailable · USD price applies',{exact:true}).first().waitFor();assert(!(await page.locator('#page').innerText()).includes('Music Generation Pack'));unavailable=false;
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(errors,[]);assert.deepEqual(writes,[]);await context.close();

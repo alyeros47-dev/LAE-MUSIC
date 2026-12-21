@@ -90,7 +90,7 @@ const AxeBuilder=require('@axe-core/playwright').default;
   for(const name of ['audio','cover'])assert(await page.locator('#upload-form [name='+name+']').isVisible());
   assert(await page.getByRole('button',{name:'Upload & publish',exact:true}).isDisabled());
   assert((await page.locator('#upload-access-status').innerText()).includes('storage'));
-  uploadStorageAvailable=true;uploadPlanActive=false;await page.reload();await page.getByRole('heading',{name:'Choose a paid artist package.',exact:true}).waitFor();assert.equal(await page.locator('#upload-form').count(),0);
+  uploadStorageAvailable=true;uploadPlanActive=false;await page.reload();await page.getByRole('heading',{name:'Choose a paid Creator package.',exact:true}).waitFor();assert.equal(await page.locator('#upload-form').count(),0);
   assert.equal(calls.filter(c=>c.p==='/api/music/upload/start').length,results.length*3);
   // Active paid and explicitly granted review access both retain the file controls.
   for(const access of ['paid','review']){
@@ -129,7 +129,7 @@ const AxeBuilder=require('@axe-core/playwright').default;
   const axe=await new AxeBuilder({page}).analyze();assert.deepEqual(axe.violations.map(v=>({id:v.id,impact:v.impact})),[]);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(errors,[]);
   assert(await page.locator('#studio-voice').isHidden());assert.equal(await page.locator('#lyrics-studio-form option[value=custom]').count(),0);assert(await page.locator('[data-studio-custom-direction]').isHidden());
   unavailable=true;await page.reload();await page.getByLabel('Creation method').waitFor({state:'attached'});assert(await page.locator('[data-ai-creation]').isHidden());assert(await page.locator('.music-studio-panel').isHidden());assert(await page.getByLabel('Creation method').isHidden());
-  await page.goto(origin+'/workspace?tab=plans');await page.getByRole('heading',{name:'Artist packages',exact:true}).waitFor();assert.equal(await page.locator('[data-plan]:visible').count(),3);assert.equal(await page.getByRole('button',{name:/Checkout unavailable|Save unpaid purchase/}).count(),0);
+  await page.goto(origin+'/workspace?tab=plans');await page.getByRole('heading',{name:'Creator packages',exact:true}).waitFor();assert.equal(await page.locator('[data-plan]:visible').count(),3);assert.equal(await page.getByRole('button',{name:/Checkout unavailable|Save unpaid purchase/}).count(),0);
   await page.goto(origin+'/partners?tab=finance&records=historical');await page.getByRole('heading',{name:'Your ledger',exact:true}).waitFor();assert(await page.locator('#withdraw-form').isHidden());
   await page.goto(origin+'/workspace?tab=upload');await page.locator('#upload-form').waitFor({state:'attached'});assert(await page.locator('#upload-form').isVisible());assert(await page.locator('#upload-form [name=audio]').isVisible());assert(await page.locator('#upload-form [name=cover]').isVisible());assert(await page.getByRole('button',{name:'Upload & publish',exact:true}).isDisabled());
   await page.goto(origin+'/premium');await page.getByRole('heading',{name:'Your music stays yours.',exact:true}).waitFor();assert.equal(await page.locator('[data-premium-plan]:visible').count(),0);assert.equal(await page.locator('[data-feature=offline_save]:visible').count(),0);

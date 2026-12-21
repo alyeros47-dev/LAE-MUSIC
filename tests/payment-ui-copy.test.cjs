@@ -18,9 +18,9 @@ test('normal policy section retains the complete refund wording through the publ
  for(const path of ['/publishing-policy','/about','/faq','/how-it-works']){
   const result=await app.request('/api/platform/business?page='+encodeURIComponent(path));assert.equal(result.status,200);const {html}=result.json();
   const initial=await app.request(path);assert(initial.text.includes(html),'initial page and public API agree');
-  if(path==='/publishing-policy'){for(const key of ['complaints','royalties','artist','premium','studio','currency'])assert(html.includes(e(policy[key])),key);assert(html.includes('id="refunds"'));}
+  if(path==='/publishing-policy'){for(const key of ['complaints','royalties','artist','premium','studio','currency'])assert(html.includes(e(policy[key].replaceAll('an artist','a Creator').replaceAll('artist','Creator'))),key);assert(html.includes('id="refunds"'));}
   else assert(!html.includes('id="refunds"'));
-  if(path==='/how-it-works'){assert(html.includes('25 LAE-MUSIC credits'));assert(html.includes('50% to the artist pool and 50% to LAE-MUSIC'));}
+  if(path==='/how-it-works'){assert(html.includes('25 LAE-MUSIC credits'));assert(html.includes('50% to the Creator Royalty Pool and 50% to LAE-MUSIC'));}
  }
  assert.deepEqual((await app.request('/api/platform/financial-policy')).json(),policy);
 

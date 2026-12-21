@@ -18,7 +18,7 @@ try{for(const width of [390,1440])for(const mode of ['shared_key','named']){
   return send({});
  });
  await page.goto(origin+'/studio');await page.waitForLoadState('networkidle');assert.equal(await page.getByRole('link',{name:'Owner: open studio for testing',exact:true}).count(),0);await page.goto(origin+'/studio?owner=1');await page.waitForLoadState('networkidle');await page.getByRole('heading',{name:'Owner studio access.',exact:true}).waitFor();
- assert.equal(new URL(page.url()).searchParams.get('owner'),'1');assert.equal(await page.getByText('Choose a paid artist package.',{exact:true}).count(),0);
+ assert.equal(new URL(page.url()).searchParams.get('owner'),'1');assert.equal(await page.getByText('Choose a paid Creator package.',{exact:true}).count(),0);
  await page.locator('#admin-login [name=password]').fill('wrong-password');if(mode==='named'){await page.getByLabel('Operator email',{exact:true}).fill('owner@example.invalid');await page.getByLabel('Authenticator or recovery code',{exact:true}).fill('123456');}
  await page.getByRole('button',{name:'Open studio',exact:true}).click();await page.getByText('Incorrect administrator credentials or code.',{exact:true}).waitFor();assert.equal(await page.locator('#customer-description').count(),0);assert(await page.getByRole('button',{name:'Open studio',exact:true}).isEnabled());
  await page.locator('#admin-login [name=password]').fill('existing-owner-password');await page.getByRole('button',{name:'Open studio',exact:true}).click();await page.getByLabel('Describe your song',{exact:true}).waitFor();assert.equal(new URL(page.url()).pathname,'/studio');assert.equal(new URL(page.url()).search,'');

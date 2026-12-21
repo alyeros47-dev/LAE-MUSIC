@@ -60,7 +60,7 @@ const {runtime}=require('./runtime.cjs'),{launchBrowser}=require('./browser-engi
   await page.locator('#auth-form [name=name]').fill('New promotional artist');await page.locator('#auth-form [name=email]').fill('new@launch.invalid');await page.locator('#auth-form [name=country]').fill('Nigeria');
   await page.locator('#auth-form [name=password]').fill('LaunchBrowserFixture123');await page.locator('#auth-form [name=confirmPassword]').fill('LaunchBrowserFixture123');
   await page.getByRole('button',{name:'Create free account ↗',exact:true}).click();await page.waitForURL(/\/workspace/);await page.getByRole('heading',{name:'Creator Dashboard',exact:true}).waitFor();
-  actor='anonymous';open=false;await visit('/join?role=artist&mode=register');await page.getByRole('heading',{name:'Choose your artist package.',exact:true}).waitFor();
+  actor='anonymous';open=false;await visit('/join?role=artist&mode=register');await page.getByRole('heading',{name:'Choose your Creator package.',exact:true}).waitFor();
   assert.equal(await page.getByRole('link',{name:'Try one free generation',exact:true}).count(),0);
   assert.deepEqual(errors,[]);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await context.close();
   console.log('PASS '+width+'px: unlimited owner lyrics/music and external upload, generated-only promotional upload, exhausted free credit, free signup with preserved referral and closed-promotion paid entry.');

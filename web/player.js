@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id);
 export const time = seconds => Number.isFinite(seconds) && seconds >= 0 ? Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0') : '0:00';
 const cover = track => track?.id ? `/api/music/tracks/${encodeURIComponent(track.id)}/cover-image` : '/web/artwork.svg';
-const safeTrack = t => ({ id: String(t.id), title: String(t.title || 'Untitled'), artist: String(t.artist || 'Independent artist'), artist_id: t.artist_id ? String(t.artist_id) : '', genre: String(t.genre || ''),...(t.offline===true?{offline:true}:{}) });
+const safeTrack = t => ({ id: String(t.id), title: String(t.title || 'Untitled'), artist: String(t.artist || 'Independent Creator'), artist_id: t.artist_id ? String(t.artist_id) : '', genre: String(t.genre || ''),...(t.offline===true?{offline:true}:{}) });
 // Keep normal listening levels unchanged; reserve 1.4 dB of native output
 // headroom at the top of the slider for decoded MP3 inter-sample peaks.
 const outputCeiling=.85;

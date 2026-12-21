@@ -162,3 +162,7 @@
   .amb-terms :is(td,th) { padding: 11px 4px; font-size: clamp(12px,3.6vw,15px); }
   .amb-terms tr th:first-child { width: 29%; }
 }
+#amb-invitations{scroll-margin-top:90px}
+#amb-invitations input{box-sizing:border-box;min-width:0;width:100%;max-width:100%;font-size:16px}
+#amb-issued{overflow-wrap:anywhere}
+#amb-invitations a,.amb-enrol p a{text-decoration:underline;text-underline-offset:3px}

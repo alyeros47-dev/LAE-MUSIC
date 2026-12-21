@@ -1,7 +1,7 @@
 import {mountDeletion} from './account-deletion.js';
 // Shared public copy is rendered by the server from the approved platform rules.
-export const publicContentPaths=['/about','/about-us','/business','/how-it-works','/affiliate-program','/publishing-policy','/faq','/privacy','/privacy-policy','/terms','/terms-of-service','/contact','/contact-us','/delete-account'];
-const publicSearchPaths=[...publicContentPaths,'/','/index.html','/start','/get-started','/credits','/premium','/external-upload-packages','/creator-agreement'];
+export const publicContentPaths=['/creator-agreement','/about','/about-us','/business','/how-it-works','/creator-royalty-pool','/affiliate-program','/publishing-policy','/faq','/privacy','/privacy-policy','/terms','/terms-of-service','/contact','/contact-us','/delete-account'];
+const publicSearchPaths=[...publicContentPaths,'/','/index.html','/start','/get-started','/credits','/premium','/external-upload-packages'];
 let initial,catalogInitial;
 try{catalogInitial=JSON.parse(document.getElementById('public-catalog-data')?.textContent||'null');}catch{}
 if(catalogInitial)document.getElementById('public-catalog-data').dataset.request=location.pathname+location.search;

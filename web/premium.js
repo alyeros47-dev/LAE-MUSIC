@@ -184,13 +184,13 @@ export async function premiumPage(view, url, ctx) {
       heading(
         "PREMIUM LISTENING",
         "A little more music. A direct connection.",
-        "Listen worldwide. Support the artists behind your soundtrack.",
+        "Listen worldwide. Support the Creators behind your soundtrack.",
         buttonLink("/discover", "Keep listening for free", true),
       ) +
         notice(
           "Public streaming, playlists and favorites remain available. Premium does not grant commercial or public-performance rights.",
         ) +
-        `<section class="panel premium-status"><span class="eyebrow">${data?.active ? "PREMIUM ACTIVE" : "YOUR LISTENING CHOICE"}</span><h2>${data?.active ? "Welcome to Premium." : "Your music stays yours."}</h2>${data?.active ? `<span class="badge">Premium</span><p>Activated ${e(dateTime(data.current.starts_at))} · Expires ${e(dateTime(data.current.expires_at))}</p>` : "<p>Choose a fixed-term pass. Verified renewals preserve your remaining cover.</p>"}<p>Ad-free playback without advertising interruptions · Premium badge · listening insights <span data-feature="offline_save">· in-app offline listening on supported browsers</span> · support for artists through eligible streams.</p>${data ? `<span class="badge">${e(data.activity.premium_streams)} qualifying Premium plays this month</span>` : buttonLink("/join?role=listener&mode=register&return=premium&checkout_start=1&plan="+encodeURIComponent(selectedPlan?.code||'quarterly') + (url.searchParams.get("ref") ? "&ref=" + encodeURIComponent(url.searchParams.get("ref")) : ""), "Create a free listener account", true)}</section>` +
+        `<section class="panel premium-status"><span class="eyebrow">${data?.active ? "PREMIUM ACTIVE" : "YOUR LISTENING CHOICE"}</span><h2>${data?.active ? "Welcome to Premium." : "Your music stays yours."}</h2>${data?.active ? `<span class="badge">Premium</span><p>Activated ${e(dateTime(data.current.starts_at))} · Expires ${e(dateTime(data.current.expires_at))}</p>` : "<p>Choose a fixed-term pass. Verified renewals preserve your remaining cover.</p>"}<p>Ad-free playback without advertising interruptions · Premium badge · listening insights <span data-feature="offline_save">· in-app offline listening on supported browsers</span> · support for Creators through eligible streams.</p>${data ? `<span class="badge">${e(data.activity.premium_streams)} qualifying Premium plays this month</span>` : buttonLink("/join?role=listener&mode=register&return=premium&checkout_start=1&plan="+encodeURIComponent(selectedPlan?.code||'quarterly') + (url.searchParams.get("ref") ? "&ref=" + encodeURIComponent(url.searchParams.get("ref")) : ""), "Create a free listener account", true)}</section>` +
         (!approved
           ? notice(
               "USD price proposal awaiting approval. These proposed prices are not available for purchase.",
@@ -205,7 +205,7 @@ export async function premiumPage(view, url, ctx) {
         ) +
         notice(
           plans.live_payments?"Pay securely with Monnify. Access starts after payment is verified.":manualEnabled?"Pay by bank transfer. Your selected pass activates after an administrator verifies receipt.":plans.providers.length
-            ? (plans.live_payments?"Pay securely with Monnify. Access starts after payment is verified.":"Sandbox checkout only. Test payments never create withdrawable artist earnings.")
+            ? (plans.live_payments?"Pay securely with Monnify. Access starts after payment is verified.":"Sandbox checkout only. Test payments never create withdrawable Creator earnings.")
             : "Payment checkout is unavailable until merchant accounts and supported currencies are verified.",
           true,
         ) +
@@ -379,7 +379,7 @@ export async function artistRoyaltiesPage(view, url, intro, ctx) {
         heading(
           "STREAMING ROYALTIES",
           "Streaming royalties",
-          "New Premium payments reserve 30% of eligible revenue for affiliate/team rewards; artists share half of the remaining 70% through eligible streams. Earlier contracts retain their recorded terms.",
+          "New Premium payments reserve 30% of eligible revenue for affiliate/team rewards; Creators share half of the remaining 70% through eligible streams. Earlier contracts retain their recorded terms.",
         ) +
         `<form id="royalty-filter" class="row-actions"><label>Accounting month<input type="month" name="month" value="${e(month)}" required></label><label>Records<select name="mode" aria-label="Records"><option value="live" ${mode === "live" ? "selected" : ""}>Live</option><option value="test" ${mode === "test" ? "selected" : ""}>Sandbox · not cash</option></select></label><label>Accounting currency<select name="currency"><option value="USD" ${currency === "USD" ? "selected" : ""}>USD</option><option value="NGN" ${currency === "NGN" ? "selected" : ""}>Legacy NGN</option></select></label><button type="submit" class="button secondary">View period</button><p class="form-status" role="status"></p></form><div class="metrics">${[
           ["TOTAL PLAYS", x.counts.total_plays],
@@ -476,7 +476,7 @@ export async function adminRoyaltiesPage(view, intro, ctx) {
         `<section class="panel"><h2>Monthly statement preview</h2><form id="royalty-preview"><label>Month<input name="month" type="month" required></label><label>Records<select name="mode" aria-label="Records"><option value="test">Sandbox</option><option value="live">Live</option></select></label><label>Accounting currency<select name="currency"><option value="USD">USD</option><option value="NGN">Legacy NGN</option></select></label><button type="submit" class="button">Calculate preview</button><p class="form-status" role="status"></p></form><div id="royalty-preview-output"></div></section>` +
         heading("LATE DISPUTES", "Review later reversals by source.") +
         notice(
-          "The seven-day complaint window does not eliminate enforceable chargebacks. Later losses are not automatically assigned to LAE-MUSIC or artists. Record a reserve, legal or fraud-recovery review; this does not debit earnings, fund a reserve or clear a payment hold.",
+          "The seven-day complaint window does not eliminate enforceable chargebacks. Later losses are not automatically assigned to LAE-MUSIC or Creators. Record a reserve, legal or fraud-recovery review; this does not debit earnings, fund a reserve or clear a payment hold.",
         ) +
         table(
           x.late_disputes || [],
@@ -488,7 +488,7 @@ export async function adminRoyaltiesPage(view, intro, ctx) {
             ["recognized_refund_minor", "Refund exposure", accountAmount],
             [
               "artist_exposure_minor",
-              "Artist allocation at issue",
+              "Creator allocation at issue",
               accountAmount,
             ],
             ["route", "Review route"],
@@ -522,7 +522,7 @@ export async function adminRoyaltiesPage(view, intro, ctx) {
         ) +
         form(
           "premium-incident",
-          '<label>Product<select name="kind" aria-label="Product"><option value="listener">Premium listener</option><option value="artist">Artist purchase</option></select></label><label>Paid order ID<input name="order_id" required></label><label>Verified incident time (ISO timestamp with timezone)<input name="occurred_at" required></label><label>Reviewed evidence reference<input name="evidence_reference" minlength="10" maxlength="500" required></label>',
+          '<label>Product<select name="kind" aria-label="Product"><option value="listener">Premium listener</option><option value="artist">Creator purchase</option></select></label><label>Paid order ID<input name="order_id" required></label><label>Verified incident time (ISO timestamp with timezone)<input name="occurred_at" required></label><label>Reviewed evidence reference<input name="evidence_reference" minlength="10" maxlength="500" required></label>',
           "Record a verified incident",
         ) +
         heading("OFFLINE SYNC", "Validated once. Reviewed with the period.") +
@@ -594,7 +594,7 @@ export async function adminRoyaltiesPage(view, intro, ctx) {
           ["mode", "Records"],
           ["gross_minor", "Recognized gross", accountAmount],
           ["net_minor", "Net eligible", accountAmount],
-          ["artist_pool_minor", "Artist pool", accountAmount],
+          ["artist_pool_minor", "Creator pool", accountAmount],
           ["platform_minor", "Platform", accountAmount],
           ["stream_count", "Eligible plays"],
           ["undistributed_minor", "Undistributed liability", accountAmount],
@@ -610,7 +610,7 @@ export async function adminRoyaltiesPage(view, intro, ctx) {
         heading("ELIGIBILITY REVIEW", "Recent qualifying signals.") +
         table(x.streams, [
           ["id", "Stream"],
-          ["artist_id", "Artist"],
+          ["artist_id", "Creator"],
           ["track_id", "Song"],
           ["mode", "Records"],
           ["listened_ms", "Listened ms"],
@@ -649,7 +649,7 @@ export async function adminRoyaltiesPage(view, intro, ctx) {
           ["unallocated_affiliate_minor", "Unallocated affiliate/team budget", accountAmount],
           ["rounding_minor", "Rounding reconciliation", accountAmount],
           ["net_minor", "Net eligible", accountAmount],
-          ["artist_pool_minor", "Artist streaming pool", accountAmount],
+          ["artist_pool_minor", "Creator streaming pool", accountAmount],
           ["stream_count", "Qualifying plays"],
           ["undistributed_minor", "Undistributed liability", accountAmount],
         ],
@@ -663,7 +663,7 @@ export async function adminRoyaltiesPage(view, intro, ctx) {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 8,
               }).format(preview.artist_pool_minor / 100 / preview.stream_count)
-          : "No qualifying streams: keep the artist pool as an undistributed liability.",
+          : "No qualifying streams: keep the Creator pool as an undistributed liability.",
       ) +
       preview.issues.map((message) => notice(message, true)).join("") +
       `<form><label>Eligibility, fraud and accounting review note<textarea name="review_note" minlength="10" maxlength="1000" required></textarea></label><button type="submit" class="button" ${preview.issues.length || waiting ? "disabled" : ""}>Finalize reviewed statement</button><p class="form-status" role="status"></p></form>`;
