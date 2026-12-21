@@ -16,3 +16,7 @@ body.finance-view #page>.page-content{padding:0}.finance-available-value{display
 
 /* Keep the shareable link ahead of financial information on every screen. */
 .affiliate-reference>.finance-referral{padding:12px;border:1px solid #82703c;border-radius:12px;background:linear-gradient(130deg,#221d0e,#0d0f12 75%);margin:0 0 12px}.affiliate-reference>.finance-referral h2{margin:0 0 9px}.finance-referral .finance-share-actions{margin:9px 0}.finance-referral .finance-referral-code{margin-bottom:0}.finance-referral .finance-activation{border:0;background:none;padding:0;margin:0}.finance-referral .finance-activation p{margin:0 0 9px;font-size:13px}.finance-referral .finance-activation .button{width:100%;min-height:40px}.finance-activation-next{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:9px;color:#ffdc55;font-size:13px;text-decoration:none}.finance-activation-next svg{width:16px;height:16px}
+
+.finance-dialog .affiliate-terms h3 { margin: 18px 0 6px; font-size: 17px; color: #f4cf69; }
+.finance-dialog .affiliate-terms p { margin: 0 0 12px; font-size: 15px; color: #e1ded7; }
+.finance-dialog .affiliate-terms small { display: block; overflow-wrap: anywhere; color: #bababa; }
