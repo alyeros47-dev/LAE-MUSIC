@@ -81,6 +81,24 @@ const programmes=`
     <li>Final milestone<strong>100,000</strong> purchases</li>
   </ol>
   <p>The targets are cumulative. Your first 1,000 purchases count towards 10,000, and all 10,000 count towards 100,000. You never start again from zero.</p>
+  <div class="amb-teamwork">
+    <h3>Building a Team That Makes Your Milestones Easier</h3>
+    <p>You don’t have to make 100,000 sales yourself. As a Founding Ambassador, your main role is to build, train and motivate a strong team of affiliate marketers.</p>
+    <p>Aim to build a team of <strong>1,000 active affiliates during 2027</strong>. Grow at your own pace.</p>
+    <figure>
+      <figcaption>Imagine 1,000 affiliates working together</figcaption>
+      <ul>
+        <li><span>1 purchase each</span><span aria-hidden="true">→</span><strong>1,000 <span>team purchases</span></strong></li>
+        <li><span>10 purchases each</span><span aria-hidden="true">→</span><strong>10,000 <span>team purchases</span></strong></li>
+        <li><span>100 purchases each</span><span aria-hidden="true">→</span><strong>100,000 <span>team purchases</span></strong></li>
+      </ul>
+    </figure>
+    <p>Customers can buy music credits repeatedly. Under the standard counting rule, an affiliate can generate 100 purchases without finding 100 different customers.</p>
+    <p>For example, if each of your 1,000 affiliates generates 100 qualifying purchases in two or three months, your team can reach the final milestone in that time.</p>
+    <p>That’s the power of teamwork, effective leadership and mentorship.</p>
+    <p>While building your team, you can also introduce your own customers to LAE-MUSIC and keep earning your <strong>20% lifetime direct commission</strong>.</p>
+    <p>The special milestone programme runs until <strong><time datetime="2027-12-31">December 31, 2027</time></strong>. Start early, build gradually and help your team succeed.</p>
+  </div>
   <div class="amb-gift">
     <svg aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
       <rect x="9" y="24" width="46" height="10" rx="2"/>
