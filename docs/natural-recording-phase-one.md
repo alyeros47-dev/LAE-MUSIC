@@ -1,5 +1,7 @@
 # Natural Recording Studio — Phase 1 (development only)
 
+> Historical record of PR #63. See [the current inspection guide](natural-production-inspection.md) for migration 051, CPU separation, recording and finishing.
+
 This adds a separate internal recording page. It does not change the existing
 Studio, Music DNA, AI voices, two-track generation, prices, credits, publishing,
 payments, royalties, affiliates or Android audio player. Music AI is not used.

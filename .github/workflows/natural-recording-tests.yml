@@ -1,7 +1,7 @@
 name: Natural production studio
 on:
   pull_request:
-    paths: ['lib/natural-recording.js', 'web/natural-recording*', 'migrations/051-natural-recording.sql', 'server.js', 'tests/natural-recording*', '.github/workflows/natural-recording-tests.yml']
+    paths: ['lib/natural-recording.js', 'lib/natural-stems.js', 'scripts/natural-stems/**', 'web/natural-recording*', 'migrations/051-natural-recording.sql', 'server.js', 'tests/natural-recording*', '.github/workflows/natural-recording-tests.yml']
 permissions:
   contents: read
 jobs:

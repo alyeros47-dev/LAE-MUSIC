@@ -1,5 +1,7 @@
 # Phase 1 verification — 30 November 2026
 
+> Historical record of PR #63. See [the current inspection guide](natural-production-inspection.md) for migration 051, CPU separation, recording and finishing.
+
 Development branch: `codex/natural-recording-phase-one`.
 Base production commit: `ef4d9d3681255212117ec5bdfc12307df1e88771`.
 
