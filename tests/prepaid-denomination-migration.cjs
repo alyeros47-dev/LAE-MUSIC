@@ -25,7 +25,7 @@ const fs=require('node:fs'),crypto=require('node:crypto'),assert=require('node:a
   for(const state of ['reserved','completed','restored'])await pool.query('INSERT INTO prepaid_usage(reference,artist_id,order_id,state) VALUES($1,$2,$3,$1)',[state,id,orders[0]]);
   const tables=['commerce_orders','commerce_receipts','prepaid_settings','prepaid_order_terms','prepaid_lots','prepaid_usage'],before={};
   for(const table of tables)before[table]=(await pool.query('SELECT * FROM '+table+' ORDER BY 1')).rows;
-  assert.deepEqual(await require('../lib/migrations').migrate(pool),['047-music-credit-denomination.sql','048-credit-processing-charges.sql','049-founding-ambassadors.sql','050-affiliate-first-repeat.sql']);
+  assert.deepEqual(await require('../lib/migrations').migrate(pool),['047-music-credit-denomination.sql','048-credit-processing-charges.sql','049-founding-ambassadors.sql','050-affiliate-first-repeat.sql','051-natural-recording.sql']);
   for(const table of tables){const after=(await pool.query('SELECT * FROM '+table+' ORDER BY 1')).rows.map(row=>{const {customer_credit_quantity,customer_credit_amount,...old}=row;return old;});assert.deepEqual(after,before[table],table+' historical values changed');}
   const wallet=await require('../lib/prepaid-credits').wallet(pool,id);assert.equal(wallet.available,200);assert.equal(wallet.remaining_generations,8);assert.equal(wallet.lots.find(l=>l.order_id===orders[1]).expired,true);
   assert.equal((await pool.query('SELECT customer_credit_quantity FROM prepaid_order_terms WHERE order_id=$1',[orders[2]])).rows[0].customer_credit_quantity,75);
