@@ -557,10 +557,65 @@ async function studio(view) {
     const scope = 'music:' + session.artist.id;
     let x; try { x = await api('/api/music/sonic/create', 'POST', payload, { headers: { 'Idempotency-Key': keyFor(scope,payload) } }); } catch(error) { if(error.status===502)clearKey(scope); throw error; } if(x.status==='failed'){clearKey(scope);throw Error(x.error||'This generation failed. Its credit has been released. You may prepare a new request.');}
     if (!view.active()) return; compact.addGeneration(x.task_id,x.status);compact.open('music');toast(x.inspection_simulation?'Inspection simulation — no paid generation.':'Your generation is processing'); await showGeneration(x.task_id, view, capabilities.studio_release_import===true);
-    const fresh=await api('/api/artist/studio-allowance').catch(()=>null);if(view.active()&&fresh){Object.assign(allowance,fresh);$('studio-music-balance').textContent=fresh.unlimited?'Unlimited generations':session.prepaid_enabled?(fresh.prepaid?.available??fresh.remaining_generations*25)+' credits · '+fresh.remaining_generations+' generations':fresh.remaining_generations+' generations';}
+    await refreshMusicAllowance();
     // The key is retained for retries; use an edited brief or explicit New generation after completion.
   });
-  const submitMusic=musicForm.onsubmit;musicForm.onsubmit=async event=>{await submitMusic(event);if(view.active())musicForm.querySelector('[type=submit]').disabled=!allowance.active||(!allowance.unlimited&&allowance.remaining_generations<1)||!capabilities.music_provider_configured;};
+
+  // A queued song can reserve the last generation. Only the server can confirm
+  // that it has become available again. Never resubmit a song from a balance check.
+  const generateMusic=musicForm.querySelector('button[type=submit]');
+  const availability=document.createElement('p'), recheck=document.createElement('button');
+  availability.id='music-generation-availability';
+  availability.className='studio-status';
+  availability.setAttribute('role','status');
+  generateMusic.setAttribute('aria-describedby',availability.id);
+  recheck.type='button';
+  recheck.className='button secondary small';
+  recheck.textContent='Check music balance';
+  generateMusic.after(availability,recheck);
+  let musicBalance=allowance, submittingMusic=false, balanceRead=0;
+  function syncGenerateMusic(){
+    const enabled=musicBalance?.active && (musicBalance.unlimited || musicBalance.remaining_generations>0);
+    const configured=capabilities.music_provider_configured;
+    generateMusic.disabled=submittingMusic || !enabled || !configured;
+    availability.textContent=!configured?'Music generation is temporarily unavailable.'
+      : !musicBalance?'Could not verify your music balance. Check again before generating.'
+      : enabled?''
+      : session.prepaid_enabled?'You need 25 available music credits. If a song is queued, check its status below before starting another.'
+      : 'No music generations are available. Check the status of any queued song below.';
+    availability.hidden=!availability.textContent;
+    recheck.hidden=!!enabled || !configured || submittingMusic;
+  }
+  async function refreshMusicAllowance(){
+    const read=++balanceRead;
+    recheck.disabled=true;
+    const fresh=await api('/api/artist/studio-allowance').catch(()=>null);
+    if(!view.active() || read!==balanceRead)return;
+    recheck.disabled=false;
+    musicBalance=String(session.artist?.id)===studioArtistId ? fresh : null;
+    if(musicBalance){
+      const quantity=fresh.remaining_generations;
+      const credits=session.prepaid_enabled?(fresh.prepaid?.available??quantity*25)+' credits · ':'';
+      $('studio-music-balance').textContent=fresh.unlimited?'Unlimited generations':credits+quantity+(quantity===1?' generation':' generations');
+    }
+    syncGenerateMusic();
+  }
+  function recheckIfBlocked(){
+    if(generateMusic.disabled && !submittingMusic && capabilities.music_provider_configured)void refreshMusicAllowance();
+  }
+  recheck.onclick=recheckIfBlocked;
+  musicForm.elements.rights.addEventListener('change',()=>{
+    if(musicForm.elements.rights.checked)recheckIfBlocked();
+  });
+  $('generation-result').addEventListener('studio-generation-settled',recheckIfBlocked);
+  syncGenerateMusic();
+  const submitMusic=musicForm.onsubmit;
+  musicForm.onsubmit=async event=>{
+    if(generateMusic.disabled){event.preventDefault();return;}
+    submittingMusic=true;
+    try{await submitMusic(event);}
+    finally{submittingMusic=false;if(view.active())syncGenerateMusic();}
+  };
   document.querySelectorAll('[data-generation]').forEach(button => { button.onclick = () => {compact.open('music');return showGeneration(button.dataset.generation, view, capabilities.studio_release_import===true);}; });
   if(capabilities.music_provider_configured && new URL(location.href).searchParams.get('create')!=='new'){
     let last;try{last=localStorage.getItem('lae_last_generation:'+session.artist.id);}catch{}
@@ -580,6 +635,7 @@ async function showGeneration(id, view, canSaveRelease=false) {
       const x = await api('/api/music/sonic/status?id=' + encodeURIComponent(id)); if (!view.active() || box.dataset.generation!==version) return;
       $('generation-status').textContent = (x.inspection_simulation?'Inspection simulation — synthetic audio; no paid provider call. ':'')+(x.error || ({ pending:'Queued with the music provider.',running:'Creating your music. This may take a few minutes.',succeeded:'Your music is ready.',failed:'Generation failed. Your included generation has been released.',verification_required:'Provider acceptance is unresolved. Contact support with this reference. Please do not submit another request.' }[x.status] || x.status));
       const terminal = ['succeeded','failed','verification_required'].includes(x.status); box.querySelector('.progress').hidden = terminal;
+      if(x.status==='failed'||x.status==='succeeded')box.dispatchEvent(new Event('studio-generation-settled'));
       if (x.songs?.length) {
         $('generation-songs').innerHTML = x.songs.map((s,index)=>`<article class="generation song-result"><img class="song-result-art" src="${e(s.image_url||'/web/artwork.svg')}" alt="${e(s.title)} cover artwork" loading="lazy"><strong>${e(s.title)}</strong><audio controls preload="none" src="${e(s.audio_url)}"></audio><div class="row-actions"><a class="button secondary small" href="/api/music/sonic/output?task=${encodeURIComponent(id)}&clip=${encodeURIComponent(s.clip_id)}&kind=audio" download>Download my MP3 ↓</a>${s.image_url?`<a class="button secondary small" href="/api/music/sonic/output?task=${encodeURIComponent(id)}&clip=${encodeURIComponent(s.clip_id)}&kind=art" download>Download artwork ↓</a>`:''}<button class="button secondary small" data-song-code="${index}" hidden>Retry upload code</button><p data-song-code-status="${index}" role="status"></p><button class="button small" data-feature="imports" data-save-release="${index}" ${canSaveRelease?'':'disabled aria-describedby="release-storage-status"'}>Save as a private release</button></div></article>`).join('');
         hideInactiveFeatures(box,visibleFeatures);
