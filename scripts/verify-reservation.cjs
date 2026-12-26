@@ -37,12 +37,22 @@ async function inspect(){
   stage='provider';
   const r=await fetch('https://api.musicapi.ai/api/v1/sonic/task/'+encodeURIComponent(task_id),{headers:{Authorization:'Bearer '+env.MUSICAPI_API_KEY},redirect:'error',signal:AbortSignal.timeout(20000)});
   const j=await r.json().catch(()=>({}));
-  const items=[j.data,j.data?.data,j.data?.songs,j.results,j.songs].find(Array.isArray)||[];
-  const safe=x=>/^(pending|queued|running|processing|in_progress|succeeded|success|completed|failed|error|cancelled|canceled|expired|streaming|complete|failure)$/i.test(x)?x:'unknown';
-  return {...report,http:r.status,code:Number(j.code)||null,provider:safe(j.status||j.state||j.data?.status||j.data?.state),clips:items.slice(0,3).map(x=>[safe(x.status||x.state),!!(x.audio_url||x.audioUrl||x.audio)])};
+  const result={http:r.status,audio:/audio[_-]?url.{1,8}https/i.test(JSON.stringify(j))};
+  const scan=(x,p='')=>{
+    if(!x||typeof x!=='object'||p.length>40)return;
+    if(Array.isArray(x))return scan(x[0],p+'[]');
+    for(const [k,v] of Object.entries(x)){
+      if(!/^[a-z_]{1,20}$/i.test(k))continue;
+      if(/^(task_)?(status|code|state|error_type|type|success|fail_reason)$/i.test(k)&&/^[a-z_0-9 -]{1,32}$/i.test(String(v)))result[p+k]=v;
+      if(v&&typeof v==='object')scan(v,p+k+'.');
+    }
+  };
+  scan(j);
+  result.fields=Object.keys(j).filter(k=>/^[a-z_]{1,20}$/i.test(k)).join(',').slice(0,100);
+  return result;
  }finally{await db.end();}
 }
 inspect().then(report=>{
  const key=require('fs').readFileSync(__dirname+'/reservation-receipt.pub');
- console.log('::notice::Receipt '+publicEncrypt({key,oaepHash:'sha256'},Buffer.from(JSON.stringify(report))).toString('base64'));
+ console.log('::notice::Receipt '+publicEncrypt({key,oaepHash:'sha256'},Buffer.from(JSON.stringify(report).slice(0,310))).toString('base64'));
 }).catch(()=>{console.error('::error::Unable to complete '+stage);process.exitCode=1;});
