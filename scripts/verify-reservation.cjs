@@ -24,7 +24,7 @@ async function inspect(){
   stage='lookup';
   await db.query('BEGIN READ ONLY');
   await db.query("SET LOCAL statement_timeout='10s'");
-  const q=await db.query(`SELECT t.task_id,t.status,t.usable_output_seen,t.created_at<now()-interval '24 hours' AS overdue,
+  const q=await db.query(`SELECT t.task_id,t.creator_id,t.status,t.usable_output_seen,t.created_at<now()-interval '24 hours' AS overdue,
    u.state, l.expires_at>now() AS active, l.quantity,
    (SELECT count(*)::int FROM prepaid_usage p WHERE p.order_id=u.order_id AND p.state='completed') AS spent
    FROM sonic_test_tasks t LEFT JOIN prepaid_usage u ON u.artist_id=t.creator_id AND u.task_reference=t.task_id
@@ -32,24 +32,14 @@ async function inspect(){
    WHERE sha256(convert_to(t.task_id,'UTF8'))=decode($1,'hex')`,[digest]);
   await db.query('COMMIT');
   if(q.rowCount!==1)return {matches:q.rowCount};
-  const {task_id,...report}=q.rows[0];
+  const {task_id,creator_id,...report}=q.rows[0];
   if(!['pending','running','verification_required'].includes(report.status)||!env.MUSICAPI_API_KEY)return report;
   stage='provider';
   const r=await fetch('https://api.musicapi.ai/api/v1/sonic/task/'+encodeURIComponent(task_id),{headers:{Authorization:'Bearer '+env.MUSICAPI_API_KEY},redirect:'error',signal:AbortSignal.timeout(20000)});
   const j=await r.json().catch(()=>({}));
-  const result={http:r.status,audio:/audio[_-]?url.{1,8}https/i.test(JSON.stringify(j))};
-  const scan=(x,p='')=>{
-    if(!x||typeof x!=='object'||p.length>40)return;
-    if(Array.isArray(x))return scan(x[0],p+'[]');
-    for(const [k,v] of Object.entries(x)){
-      if(!/^[a-z_]{1,20}$/i.test(k))continue;
-      if(/^(task_)?(status|code|state|error_type|type|success|fail_reason)$/i.test(k)&&/^[a-z_0-9 -]{1,32}$/i.test(String(v)))result[p+k]=v;
-      if(v&&typeof v==='object')scan(v,p+k+'.');
-    }
-  };
-  scan(j);
-  result.fields=Object.keys(j).filter(k=>/^[a-z_]{1,20}$/i.test(k)).join(',').slice(0,100);
-  return result;
+  const {type,reason_code,already_refunded,retriable}=j;
+  const msg=require('./inspect-voice-profile.cjs').redact(j.message,Object.values(env)).replaceAll(task_id,'[task]').slice(0,120);
+  return {type,reason_code,already_refunded,retriable,msg};
  }finally{await db.end();}
 }
 inspect().then(report=>{
