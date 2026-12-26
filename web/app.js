@@ -629,10 +629,19 @@ async function showGeneration(id, view, canSaveRelease=false) {
   const studioUrl=new URL(location.href);if(studioUrl.searchParams.has('create')){studioUrl.searchParams.delete('create');window.history.replaceState({},'',studioUrl.pathname+studioUrl.search+studioUrl.hash);}
   const box = $('generation-result'); box.hidden = false; box.innerHTML = `<h2>Music generation</h2><p class="studio-status">${e(id)}</p><div class="progress" role="progressbar" aria-label="Music generation in progress"></div><p id="generation-status">Checking your generation…</p><div id="generation-songs"></div>${canSaveRelease?'':''}<button id="generation-refresh" class="button secondary">Check again</button>`; box.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth', block:'nearest' });
   const version = id + ':' + Date.now(); box.dataset.generation = version;
+  let timer, failures=0;
+  const current = () => view.active() && box.dataset.generation===version;
+  const schedule = delay => { timer=setTimeout(()=>{if(current())check();},delay); };
   const check = async () => {
-    const button = $('generation-refresh'); if (!button || !view.active() || box.dataset.generation!==version) return; button.disabled = true;
+    const button = $('generation-refresh'); if (!button || !current() || button.disabled) return;
+    clearTimeout(timer);
+    button.disabled = true;
     try {
       const x = await api('/api/music/sonic/status?id=' + encodeURIComponent(id)); if (!view.active() || box.dataset.generation!==version) return;
+      failures=0;
+      const historyButton=[...document.querySelectorAll('#studio-history [data-generation]')].find(b=>b.dataset.generation===id);
+      const label=historyButton?.closest('article')?.querySelector('small');
+      if(label)label.textContent=x.status==='verification_required'?'Needs review':x.status;
       $('generation-status').textContent = (x.inspection_simulation?'Inspection simulation — synthetic audio; no paid provider call. ':'')+(x.error || ({ pending:'Queued with the music provider.',running:'Creating your music. This may take a few minutes.',succeeded:'Your music is ready.',failed:'Generation failed. Your included generation has been released.',verification_required:'Provider acceptance is unresolved. Contact support with this reference. Please do not submit another request.' }[x.status] || x.status));
       const terminal = ['succeeded','failed','verification_required'].includes(x.status); box.querySelector('.progress').hidden = terminal;
       if(x.status==='failed'||x.status==='succeeded')box.dispatchEvent(new Event('studio-generation-settled'));
@@ -669,8 +678,15 @@ async function showGeneration(id, view, canSaveRelease=false) {
 
       }
       if (['succeeded','failed'].includes(x.status) && !box.querySelector('#new-generation')) { const b=document.createElement('button');b.id='new-generation';b.className='button';b.textContent='Prepare a new generation';b.onclick=()=>{clearKey('music:'+session.artist.id);navigate('/studio?create=new');};box.append(b); }
-      if (!terminal) setTimeout(()=>{if(view.active()&&box.dataset.generation===version)check();},10000);
-    } catch(error){if(view.active()&&box.dataset.generation===version)$('generation-status').textContent=error.message;}
+      if (!terminal) schedule(10000);
+    } catch(error){
+      if(!current())return;
+      const retryable=!error.status || error.status>=500 || error.status===429 || error.status===408;
+      if(retryable && ++failures<=4){
+        $('generation-status').textContent='Unable to check your song. Checking again automatically. Please do not submit it again.';
+        schedule(Math.min(60000,10000*2**(failures-1)));
+      }else $('generation-status').textContent=retryable?'Unable to check your song. Use Check again to check this request without spending more credits.':error.message;
+    }
     finally {button.disabled=false;}
   };
   $('generation-refresh').onclick=check; await check();

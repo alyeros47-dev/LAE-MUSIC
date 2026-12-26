@@ -60,6 +60,42 @@ test('prepaid financial lifecycle on isolated PostgreSQL',{skip:process.env.LAE_
  const song={title:'Original Gospel song',lyrics:'An original Gospel song of hope with enough words to sing in this fixture.',style:'Warm gospel piano'};assert.equal((await run('/api/music/sonic/create',song)).status,502);assert.equal((await C.wallet(pool,id)).available,75);reject=false;const k=key(),created=await run('/api/music/sonic/create',song,k);assert.equal(created.status,200,JSON.stringify(created.data));assert.equal((await C.wallet(pool,id)).available,50);await run('/api/music/sonic/create',song,k);assert.equal(calls,2);const result=await run('/api/music/sonic/status?id=prepaid_handler_fixture_task');assert.equal(result.data.songs.length,2);assert.equal(result.data.status,'succeeded');assert.equal((await C.activation(pool,id)).qualified,true);await run('/api/music/sonic/status?id=prepaid_handler_fixture_task');assert.equal((await C.wallet(pool,id)).available,50);
  });
 
+ await t.test('overdue prepaid songs settle once on a confirmed MusicAPI refund, including after disconnect',async()=>{
+  await configure({});await cap(10000);
+  const id=await user('pending_recovery');await settle(await buy(id,4));
+  const pending=async(age,seen=false)=>{
+   const ref=key(),task=key();await reserve(id,ref);
+   await pool.query("INSERT INTO sonic_test_tasks(task_id,creator_id,status,created_at,usable_output_seen) VALUES($1,$2,'pending',now()-$3::interval,$4)",[task,id,age,seen]);
+   await C.attach(pool,id,ref,task);
+   return task;
+  };
+  const failed=await pending('2 days'),conflict=await pending('4 hours',true),unknown=await pending('1 day'),fresh=await pending('0 seconds');
+  const calls=[],vm=require('node:vm');
+  const ctx={module:{exports:{}},console,process:{env:{MUSICAPI_API_KEY:'fixture-only'}},URL,AbortController,setTimeout,clearTimeout,
+   require:require('node:module').createRequire(require('node:path').resolve('musicapi-sonic.js')),
+   fetch:async(url,opt)=>{
+    assert.equal(opt.method,'GET');const task=url.split('/').at(-1);calls.push(task);
+    return Response.json({type:'api_error',reason_code:'upstream_busy',already_refunded:task!==unknown,retriable:true});
+   }};
+  vm.runInNewContext(require('node:fs').readFileSync('musicapi-sonic.js','utf8'),ctx);
+  const {worker}=require('../lib/studio-pending');
+  const tick=worker(pool,ctx.module.exports.recheckPrepaid);
+  const status=async()=>{
+   let response;
+   await ctx.module.exports({method:'GET',url:'/api/music/sonic/status?id='+failed},{writeHead(){},end(body){response=JSON.parse(body);}},'/api/music/sonic/status',{me:async()=>({id}),pool});
+   return response.status;
+  };
+  assert.equal((await C.wallet(pool,id)).available,0);
+  await Promise.all([tick(),tick(),status()]);
+  await tick();
+  assert.equal(await status(),'failed');
+  assert.equal((await C.wallet(pool,id)).available,25);
+  assert(!calls.includes(fresh));
+  assert(calls.includes(unknown)&&calls.includes(conflict));
+  const rows=(await pool.query('SELECT task_id,status FROM sonic_test_tasks WHERE creator_id=$1',[id])).rows;
+  assert.deepEqual(Object.fromEntries(rows.map(x=>[x.task_id,x.status])),{[failed]:'failed',[unknown]:'pending',[fresh]:'pending',[conflict]:'verification_required'});
+  assert.equal((await pool.query("SELECT 1 FROM studio_failure_decisions WHERE artist_id=$1 AND decision='credit_restored'",[id])).rowCount,1);
+ });
  await t.test('real account endpoints expose prepaid Studio access and preserve companion Lyrics without a membership',async()=>{
  const app=await require('./runtime.cjs').runtime({pool,legacyLaunchFixture:false,env:{NODE_ENV:'test',ARTIST_NOTIFICATION_WORKER_ENABLED:'false',STUDIO_RELEASE_WORKER_ENABLED:'false',PARTNER_BONUS_WORKER_ENABLED:'false'}}),password='PrepaidFixturePassword123';
  const reg=await app.request('/api/register',{method:'POST',body:{name:'HTTP Prepaid Artist',email:'http-prepaid@isolated.invalid',ref:sponsor,password,confirmPassword:password,country:'Nigeria',plan:'starter'}});assert.equal(reg.status,201,reg.text);const id=reg.json().user.id,cookie=[reg.headers['set-cookie']].flat().filter(Boolean).map(v=>v.split(';')[0]).join('; '),headers={cookie,'idempotency-key':key()},settings=await C.settings(pool);

@@ -22,7 +22,7 @@ const { launchBrowser } = require('./browser-engine.cjs');
         submits = 0,
         state = 'pending',
         configured = true,
-        offline = false;
+        offline = false, statusReads=0;
       const errors = [];
       page.on('pageerror', (error) => errors.push(error.message));
       await page.route('**/*', async (route) => {
@@ -49,8 +49,10 @@ const { launchBrowser } = require('./browser-engine.cjs');
               { generation_reference: 'fixture-1', status: 'pending', funding_source: 'recorded' },
             ],
           });
-        if (url.pathname === '/api/music/sonic/status')
-          return json({ status: state, task_id: 'fixture-1' });
+        if (url.pathname === '/api/music/sonic/status') {
+          if(++statusReads===1)return route.fulfill({status:503,json:{error:'Temporary outage'}});
+          return json({ status: state, task_id: url.searchParams.get('id') });
+        }
         if (url.pathname === '/api/music/sonic/create') {
           submits++;
           count = 0;
@@ -75,7 +77,9 @@ const { launchBrowser } = require('./browser-engine.cjs');
           submits,
           'posts',
         );
-      await page.getByText('Queued with the music provider.').waitFor();
+      await page.getByText(/Checking again automatically/).waitFor();
+      await page.getByText('Queued with the music provider.').waitFor({timeout:15000});
+      assert.equal(submits,0);
       await form.locator('[name=title]').fill('One More Chance');
       await form.locator('[name=lyrics]').fill('Thank you for one more chance, I sing a song of hope.');
       await form.locator('[name=style]').fill('Gospel praise with warm keys');
@@ -97,6 +101,7 @@ const { launchBrowser } = require('./browser-engine.cjs');
       await page.click('#generation-refresh');
       await page.getByText(/Generation failed/).waitFor();
       await page.waitForLoadState('networkidle');
+      assert.equal(await page.locator('#studio-history article small').first().textContent(),'failed');
       await buttonState('Returned last credit');
       assert(
         await submit.isEnabled(),

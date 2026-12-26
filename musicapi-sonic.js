@@ -112,16 +112,7 @@ module.exports=async function handleMusicAPI(req,res,p,{me,pool,validOrigin}){
   if(owned.rows[0].status==='failed')return send(res,200,{task_id:id,status:'failed',songs:[],error:'Generation failed; the included generation has been released.'}),true;
   if(id.startsWith('sonic-')&&submitting)return send(res,202,{task_id:id,status:'pending',songs:[],message:'The provider submission is still being confirmed. Keep this request open; do not submit another generation.'}),true;
   if(id.startsWith('sonic-'))return send(res,202,{task_id:id,status:'verification_required',songs:[],error:'Music provider response is unresolved. Contact support with this reference; do not submit another generation until it is reconciled.'}),true;
-  const result=await remote('/task/'+encodeURIComponent(id),'GET');
-  const state=String(result.status||result.state||result.data?.status||result.data?.state|| (result.code===102?'running':'pending')).toLowerCase();
-  const actualState=String(result.status||result.state||result.data?.status||result.data?.state||'').toLowerCase();
-  const available=songs(result.data||result.results||result);
-  const found=available.filter(s=>s.state?['succeeded','completed','success'].includes(s.state):!['pending','running','processing','in_progress','streaming'].includes(actualState)&&!s.audio_url.includes('audiopipe.suno.ai'));
-  const usable=available.length>0;
-  const awaiting=available.some(s=>['pending','running','processing','in_progress','streaming'].includes(s.state));
-  const status=owned.rows[0].status==='succeeded'?'succeeded':['failed','error','cancelled','canceled'].includes(state)?found.length||owned.rows[0].usable_output_seen?'verification_required':'failed':found.length&&!awaiting?'succeeded':state==='succeeded'?'running':['running','processing','in_progress'].includes(state)?'running':'pending';
-  const db=await pool.connect();let finalStatus=status;try{await db.query('BEGIN');const updated=await db.query("UPDATE sonic_test_tasks SET usable_output_seen=usable_output_seen OR $4,status=CASE WHEN status='failed' AND $4 THEN 'verification_required' WHEN status IN ('succeeded','failed') THEN status WHEN $1='failed' AND (usable_output_seen OR $4) THEN 'verification_required' ELSE $1 END WHERE task_id=$2 AND creator_id=$3 RETURNING status,usable_output_seen",[status,id,user.id,usable]);if(!updated.rowCount)throw Error('Generation task disappeared during status update');finalStatus=updated.rows[0].status;if(['failed','verification_required'].includes(finalStatus))await db.query('INSERT INTO studio_failure_decisions(task_reference,artist_id,decision,provider_state,response_hash,had_usable_output) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING',[id,user.id,finalStatus==='failed'?'credit_restored':'held_for_review',state.slice(0,64),require('node:crypto').createHash('sha256').update(JSON.stringify(result)).digest('hex'),updated.rows[0].usable_output_seen===true]);if(owned.rows[0].release_funded&&['failed','succeeded'].includes(finalStatus))await require('./lib/launch-release').settle(db,user.id,id,finalStatus==='failed'?'restored':'completed');if(['failed','succeeded'].includes(finalStatus))await require('./lib/prepaid-credits').settle(db,user.id,id,finalStatus==='failed'?'restored':'completed');if(finalStatus==='failed')await db.query('DELETE FROM artist_studio_usage WHERE artist_id=$1 AND generation_reference=$2',[user.id,id]);if(owned.rows[0].launch_funded&&['failed','succeeded'].includes(finalStatus))await require('./lib/artist-launch-access').settle(db,user.id,id,finalStatus==='failed'?'restored':'completed');if(owned.rows[0].complimentary&&['failed','succeeded'].includes(finalStatus))await require('./lib/artist-test-access').settle(db,user.id,id,finalStatus==='failed'?'restored':'completed');if(finalStatus==='failed'&&process.env.LAE_REVIEW_TEST_ACCESS==='1'&&require('./lib/review-testing').enabled(process.env))await db.query('DELETE FROM review_trial_usage WHERE artist_id=$1 AND generation_reference=$2',[user.id,id]);await db.query('COMMIT')}catch(e){await db.query('ROLLBACK').catch(()=>{});throw e}finally{db.release()}
-  return send(res,200,{task_id:id,status:finalStatus==='succeeded'&&(awaiting||available.length&&!found.length)?'running':finalStatus,songs:finalStatus==='failed'||awaiting?[]:found,error:finalStatus==='failed'?String(result.message||result.error||'Generation failed'):finalStatus==='verification_required'?'The provider reports conflicting failure and audio results. Your credit remains reserved for review; do not submit another generation.':undefined}),true;
+  return send(res,200,await reconcileTask(pool,user,id,owned.rows[0])),true;
  }
  return send(res,404,{error:'Unknown music endpoint'}),true;
 };
@@ -137,4 +128,60 @@ module.exports.releaseProvider={
   const output=songs(result.data||result.results||result).filter(s=>s.state?['succeeded','completed','success'].includes(s.state):!['pending','running','processing','streaming'].includes(state)&&!s.audio_url.includes('audiopipe.suno.ai'));
   if(!output.length)throw Object.assign(Error('Wait until the provider finishes your song before saving.'),{status:409});return output;
  }
+};
+
+
+// Shared by the authenticated status page and the prepaid recovery worker.
+// No create calls or credit releases based on elapsed time alone.
+async function reconcileTask(pool,user,id,owned,background=false){
+  const result=await remote('/task/'+encodeURIComponent(id),'GET');
+  const actualState=String(result.status||result.state||result.data?.status||result.data?.state||'').toLowerCase();
+  // MusicAPI can report failed creation with HTTP 200 and no status.
+  // A retry flag permits a new request. It never means this task is running.
+  const refundedError=result.type==='api_error' && result.already_refunded===true;
+  const available=songs(result.data||result.results||result);
+  // Accept only the provider's explicit failed-creation envelope. If unexpected
+  // fields or audio accompany the refund, retain the reservation for review.
+  const failureFields=['type','reason_code','message','already_refunded','retriable','task_id','status','state'];
+  const conflicting=refundedError && (
+    Object.keys(result).some(k=>!failureFields.includes(k)) ||
+    (result.task_id!=null && result.task_id!==id) ||
+    [result.status,result.state].some(x=>x!=null && !['failed','error','cancelled','canceled'].includes(String(x).toLowerCase()))
+  );
+  const state=refundedError?'failed':actualState||(result.code===102?'running':'pending');
+  const found=available.filter(s=>s.state?['succeeded','completed','success'].includes(s.state):!['pending','running','processing','in_progress','streaming'].includes(actualState)&&!s.audio_url.includes('audiopipe.suno.ai'));
+  const usable=available.length>0||!!(refundedError&&(songs(result).length||songs(result.results).length||result.audio_url||result.data?.audio_url));
+  const awaiting=available.some(s=>['pending','running','processing','in_progress','streaming'].includes(s.state));
+  let status='pending';
+  if(owned.status==='succeeded')status='succeeded';
+  else if(conflicting)status='verification_required';
+  else if(['failed','error','cancelled','canceled'].includes(state))status=usable||owned.usable_output_seen?'verification_required':'failed';
+  else if(found.length&&!awaiting)status='succeeded';
+  else if(['succeeded','running','processing','in_progress'].includes(state))status='running';
+  if(background && !usable && ['pending','running'].includes(status))return {status};
+  const db=await pool.connect();let finalStatus=status;
+  try{
+   await db.query('BEGIN');
+   if(background){
+    const active=await db.query("SELECT task_id FROM sonic_test_tasks WHERE task_id=$1 AND creator_id=$2 AND status IN ('pending','running') FOR UPDATE",[id,user.id]);
+    if(!active.rowCount){await db.query('ROLLBACK');return;}
+   }
+   const updated=await db.query("UPDATE sonic_test_tasks SET usable_output_seen=usable_output_seen OR $4,status=CASE WHEN status='failed' AND $4 THEN 'verification_required' WHEN status IN ('succeeded','failed') THEN status WHEN $1='failed' AND (usable_output_seen OR $4) THEN 'verification_required' ELSE $1 END WHERE task_id=$2 AND creator_id=$3 RETURNING status,usable_output_seen",[status,id,user.id,usable]);
+   if(!updated.rowCount)throw Error('Generation task disappeared during status update');
+   finalStatus=updated.rows[0].status;
+   if(['failed','verification_required'].includes(finalStatus))await db.query('INSERT INTO studio_failure_decisions(task_reference,artist_id,decision,provider_state,response_hash,had_usable_output) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING',[id,user.id,finalStatus==='failed'?'credit_restored':'held_for_review',refundedError?'api_error:refunded':state.slice(0,64),require('node:crypto').createHash('sha256').update(JSON.stringify(result)).digest('hex'),updated.rows[0].usable_output_seen===true]);
+   if(owned.release_funded&&['failed','succeeded'].includes(finalStatus))await require('./lib/launch-release').settle(db,user.id,id,finalStatus==='failed'?'restored':'completed');
+   if(['failed','succeeded'].includes(finalStatus))await require('./lib/prepaid-credits').settle(db,user.id,id,finalStatus==='failed'?'restored':'completed');
+   if(finalStatus==='failed')await db.query('DELETE FROM artist_studio_usage WHERE artist_id=$1 AND generation_reference=$2',[user.id,id]);
+   if(owned.launch_funded&&['failed','succeeded'].includes(finalStatus))await require('./lib/artist-launch-access').settle(db,user.id,id,finalStatus==='failed'?'restored':'completed');
+   if(owned.complimentary&&['failed','succeeded'].includes(finalStatus))await require('./lib/artist-test-access').settle(db,user.id,id,finalStatus==='failed'?'restored':'completed');
+   if(finalStatus==='failed'&&process.env.LAE_REVIEW_TEST_ACCESS==='1'&&require('./lib/review-testing').enabled(process.env))await db.query('DELETE FROM review_trial_usage WHERE artist_id=$1 AND generation_reference=$2',[user.id,id]);
+   await db.query('COMMIT');
+  }catch(e){await db.query('ROLLBACK').catch(()=>{});throw e}finally{db.release()}
+  return {task_id:id,status:finalStatus==='succeeded'&&(awaiting||available.length&&!found.length)?'running':finalStatus,songs:finalStatus==='failed'||conflicting||awaiting?[]:found,error:finalStatus==='failed'?'Generation failed. Your included generation has been released.':finalStatus==='verification_required'?'The provider returned conflicting results. Please contact support with this reference before trying again.':undefined};
+}
+
+module.exports.recheckPrepaid=async function(pool,task){
+ const user={id:task.creator_id};
+ return reconcileTask(pool,user,task.task_id,task,true);
 };
