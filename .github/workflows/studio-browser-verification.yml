@@ -1,0 +1,40 @@
+name: Verify pending music recovery across browsers
+on:
+  push:
+    branches: [ops/verify-studio-reservation]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    if: github.repository == 'alyeros47-dev/LAE-MUSIC'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f04372ef6cefe22ed33b276b494861583a5cb5ff
+          persist-credentials: false
+      - name: Identify failing browser tests from the release check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run view 51885003737 --job 160413078046 --log-failed | grep -Eo 'tests/[a-z-]+\.cjs:[0-9]+|TimeoutError|AssertionError' | sort -u | while read frame; do echo "::notice::Check $frame"; done || true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps firefox webkit
+      - name: Firefox music status and balance
+        run: LAE_TEST_BROWSER=firefox node tests/generate-music-button.cjs
+      - name: WebKit music status and balance
+        run: LAE_TEST_BROWSER=webkit node tests/generate-music-button.cjs
+      - name: Reproduce any full Firefox suite failures
+        env:
+          LAE_TEST_BROWSER: firefox
+        run: |
+          set -o pipefail
+          npm run test:browser 2>&1 | tee /tmp/browser-tests.log || {
+            grep -Eo 'tests/[a-z-]+\.cjs:[0-9]+|TimeoutError|AssertionError' /tmp/browser-tests.log | sort -u | while read frame; do echo "::error::Check $frame"; done
+            exit 1
+          }
