@@ -6,6 +6,7 @@ require('./prepaid-provider.test.cjs');
 require('./payment-purchase-total.test.cjs');
 require('./prepaid-public.test.cjs');
 require('./adsense-readiness.test.cjs');
+require('./natural-recording.test.cjs');
 require('./background-job.test.cjs');
 require('./closed-testing-operation.test.cjs');
 require('./community-campaigns.test.cjs');

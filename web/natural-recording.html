@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="theme-color" content="#0b0c0f" />
+    <title>Natural Voice Studio · LAE-MUSIC</title>
+    <link rel="stylesheet" href="/web/natural-recording.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <div class="brand">
+          <svg viewBox="0 0 44 42" aria-hidden="true">
+            <path d="M3 17v9m6-16v22m6-27v32m6-24v16m6-21v26m6-20v14m6-10v6" /></svg
+          >LAE<span>-MUSIC</span>
+        </div>
+        <div class="meta">
+          <span class="private"><i data-icon="lock"></i> Private session</span
+          ><button id="help"><i data-icon="help"></i> How to use</button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="hero">
+        <div>
+          <div class="kicker">RECORDING &amp; PRODUCTION</div>
+          <h1>Natural Voice <em>Studio</em></h1>
+          <p>Record your natural voice, refine your sound and finish your song.</p>
+        </div>
+        <svg class="art" viewBox="0 0 510 145" aria-hidden="true">
+          <defs>
+            <linearGradient id="shine">
+              <stop stop-color="#896534" />
+              <stop offset=".43" stop-color="#ffe5a3" />
+              <stop offset="1" stop-color="#ac782c" />
+            </linearGradient>
+          </defs>
+          <g id="threads" fill="none" stroke="url(#shine)" stroke-width="0.9"></g>
+          <g
+            fill="#16140f"
+            stroke="url(#shine)"
+            stroke-width="2"
+            transform="translate(323,71) rotate(16)"
+          >
+            <rect x="-24" y="-59" width="48" height="92" rx="24" />
+            <path
+              d="M-33 -6v14a33 33 0 0 0 66 0v-14M0 41v18m-21 0h42"
+              stroke-width="4"
+              stroke-linecap="round"
+              fill="none"
+            />
+            <path
+              d="M-20 -44h14m12 0h14m-43 8h17m12 0h17m-17 8h17m-46 0h17m-17 8h17m12 0h17m-46 8h17m12 0h17M-24 -3h48M-14 9v15m7-15v19M0 9v20M7 9v19m7-19v15"
+            />
+          </g>
+        </svg>
+      </div>
+      <div class="grid">
+        <div class="col">
+          <section>
+            <h2><b>01</b> Backing track</h2>
+            <div id="source-picker">
+              <div class="sources">
+                <button id="pick-bed">
+                  <i data-icon="note"></i><span>Instrumental<small>Use a backing track</small></span>
+                </button>
+                <button id="pick-song">
+                  <i data-icon="layers"></i><span>Full song<small>Separate the vocals</small></span>
+                </button>
+              </div>
+              <input type="file" hidden id="file" accept="audio/*,.wav,.mp3,.m4a,.flac" />
+              <div class="source-foot">
+                <span>MP3, M4A, WAV or FLAC · Up to 4 min</span
+                ><button class="link" id="demo"><i data-icon="play"></i> Try a practice track</button>
+              </div>
+            </div>
+            <div id="current" hidden>
+              <i data-icon="note"></i><strong id="source-title"></strong
+              ><button class="link" id="change">Change</button>
+            </div>
+            <div id="library" hidden>
+              <label for="generation">LAE-MUSIC library</label
+              ><select id="generation">
+                <option value="">Choose a generation</option>
+              </select>
+              <label for="song">Select a song</label
+              ><select id="song">
+                <option value="">Choose a song</option>
+              </select>
+            </div>
+            <div id="separation" hidden>
+              <fieldset id="modes">
+                <legend>Separation</legend>
+                <div class="segments">
+                  <button aria-pressed="true" id="basic">Basic</button
+                  ><button aria-pressed="false" id="full">Full</button>
+                </div>
+                <p id="mode-detail">Vocals and instrumental</p>
+              </fieldset>
+              <label class="check"
+                ><input type="checkbox" id="rights" />I have permission to process this song.</label
+              >
+              <p id="storage-note">
+                Separation uses the private Studio computer. Temporary tracks expire after 30 minutes of
+                inactivity.
+              </p>
+              <button class="gold" id="separate"><i data-icon="layers"></i> Separate song</button
+              ><button id="cancel" hidden>Cancel</button>
+            </div>
+            <p class="status" id="separation-status" role="status"></p>
+            <div id="stems"></div>
+          </section>
+          <section>
+            <h2><b>02</b> Recording booth <span id="time">0:00 / 0:00</span></h2>
+            <div class="tracks">
+              <div class="lane">
+                <span><i data-icon="note"></i> Music</span
+                ><canvas
+                  id="music-wave"
+                  width="960"
+                  height="108"
+                  aria-label="Instrumental waveform"
+                ></canvas>
+              </div>
+              <div class="lane">
+                <span><i data-icon="mic"></i> Voice</span
+                ><canvas id="voice-wave" width="960" height="108" aria-label="Vocal waveform"></canvas>
+              </div>
+              <input
+                type="range"
+                id="position"
+                min="0"
+                max="240"
+                step=".01"
+                value="0"
+                aria-label="Playback position"
+              />
+            </div>
+            <div class="row transport">
+              <button id="listen"><i data-icon="play"></i> Listen</button
+              ><button id="record" class="record"><i data-icon="mic"></i> Record</button
+              ><button id="stop"><i data-icon="stop"></i> Stop</button>
+            </div>
+            <label class="check"
+              ><input id="voice-consent" type="checkbox" />I’m recording my own voice.</label
+            >
+            <div class="source-foot">
+              <span><i data-icon="headphones"></i> Wear headphones to avoid echo.</span
+              ><button class="link" id="import"><i data-icon="upload"></i> Import vocal</button>
+            </div>
+            <input type="file" id="take" hidden accept="audio/*,.wav,.mp3,.m4a,.flac" />
+            <meter
+              id="meter"
+              min="0"
+              max="1"
+              high=".93"
+              optimum=".6"
+              aria-label="Microphone level"
+              hidden
+            ></meter>
+            <p id="recording-status" class="status" role="status"></p>
+          </section>
+        </div>
+        <div class="col">
+          <section>
+            <h2><b>03</b> Vocal sound</h2>
+            <div class="segments" aria-label="Vocal enhancement" role="group">
+              <button id="natural" aria-pressed="false">Natural</button
+              ><button id="studio" aria-pressed="true">Studio Quality</button
+              ><button id="advanced" aria-pressed="false">Advanced</button>
+            </div>
+            <p id="preset-info">
+              Clean up background noise, gently tune sustained notes and bring your voice forward.
+            </p>
+            <div id="tweaks" hidden>
+              <label
+                >Noise reduction <output id="clean-label">55%</output
+                ><input type="range" id="clean" value="55"
+              /></label>
+              <label
+                >Pitch correction <output id="pitch-label">35%</output
+                ><input type="range" max="80" id="pitch" value="35"
+              /></label>
+              <label
+                >Vocal clarity <output id="clarity-label">60%</output
+                ><input type="range" id="clarity" value="60"
+              /></label>
+            </div>
+            <div class="row">
+              <button id="original"><i data-icon="play"></i> Original</button
+              ><button id="enhanced"><i data-icon="spark"></i> Enhanced</button>
+            </div>
+            <p class="status" role="status" id="compare-status"></p>
+          </section>
+          <section>
+            <h2><b>04</b> Mix &amp; master</h2>
+            <label
+              >Instrumental <output id="music-volume-label">75%</output
+              ><input id="music-volume" type="range" min="0" max="100" value="75"
+            /></label>
+            <label
+              >Voice <output id="voice-volume-label">95%</output
+              ><input id="voice-volume" type="range" min="0" max="100" value="95"
+            /></label>
+            <label
+              >Vocal timing <output id="offset-label">0 ms</output
+              ><input id="offset" type="range" min="-1000" max="1000" step="5" value="0"
+            /></label>
+            <label class="check"><input id="master" type="checkbox" checked />Auto mix and master</label>
+            <div class="row finish">
+              <button id="preview"><i data-icon="play"></i> Preview mix</button
+              ><button id="save-mix" class="gold"><i data-icon="download"></i> Download WAV</button>
+            </div>
+            <div class="row">
+              <button class="link" id="save-voice">Save original vocal</button
+              ><button class="link" id="save-enhanced">Save enhanced vocal</button>
+            </div>
+            <p id="mix-status" class="status" role="status"></p>
+          </section>
+        </div>
+      </div>
+      <footer>
+        <i data-icon="lock"></i> Your new vocal take stays on this device. Download your take before
+        closing this page.
+      </footer>
+    </main>
+    <dialog id="guide">
+      <h2>How to record</h2>
+      <ol>
+        <li>Choose a backing track or try the practice track. For a full song, separate it first.</li>
+        <li>
+          Connect wired headphones. Confirm you’re recording your own voice, tap Record and allow the
+          microphone. The music starts with your take.
+        </li>
+        <li>
+          Stop when finished. Compare Original and Enhanced. Choose Natural for the lightest cleanup or
+          Advanced to fine-tune the sound.
+        </li>
+        <li>
+          If your voice sounds late, move vocal timing left. Preview the mix and save your WAV before
+          leaving.
+        </li>
+      </ol>
+      <button class="gold" id="close-guide">Got it</button>
+    </dialog>
+    <script src="/web/natural-recording-audio.js"></script>
+    <script src="/web/natural-recording-demo.js"></script>
+    <script src="/web/natural-recording.js"></script>
+  </body>
+</html>
