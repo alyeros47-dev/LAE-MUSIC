@@ -1,3 +1,4 @@
+require('./studio-pending.test.cjs');
 require('./android-app-links.test.cjs');
 require('./instrumental-mode.test.cjs');
 'use strict';
