@@ -1,5 +1,5 @@
 'use strict';
-// Single owner-requested diagnostic. No task or account identifiers in reports.
+// Owner-approved, single verified repair. No task or account identifiers in reports.
 const {inventory,serviceValid}=require('./audit-existing-service.cjs');
 const {publicEncrypt}=require('node:crypto');
 const service='/services/srv-db84s7m89jmc73c7l9rg';
@@ -33,13 +33,13 @@ async function inspect(){
   await db.query('COMMIT');
   if(q.rowCount!==1)return {matches:q.rowCount};
   const {task_id,creator_id,...report}=q.rows[0];
-  if(!['pending','running','verification_required'].includes(report.status)||!env.MUSICAPI_API_KEY)return report;
+  if(report.status!=='pending'||report.state!=='reserved'||!report.active||!report.overdue||report.usable_output_seen||!env.MUSICAPI_API_KEY)return report;
   stage='provider';
   const r=await fetch('https://api.musicapi.ai/api/v1/sonic/task/'+encodeURIComponent(task_id),{headers:{Authorization:'Bearer '+env.MUSICAPI_API_KEY},redirect:'error',signal:AbortSignal.timeout(20000)});
   const j=await r.json().catch(()=>({}));
-  const {type,reason_code,already_refunded,retriable}=j;
-  const msg=require('./inspect-voice-profile.cjs').redact(j.message,Object.values(env)).replaceAll(task_id,'[task]').slice(0,120);
-  return {type,reason_code,already_refunded,retriable,msg};
+  if(r.status!==200)throw Error();
+  stage='settlement';
+  return await require('./close-verified-reservation.cjs')(db,creator_id,task_id,j);
  }finally{await db.end();}
 }
 inspect().then(report=>{
