@@ -1,0 +1,23 @@
+name: Verify overdue Studio reservation
+on:
+  push:
+    branches: [ops/verify-studio-reservation]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    if: github.repository == 'alyeros47-dev/LAE-MUSIC'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --omit=dev --ignore-scripts
+      - name: Inspect one existing reservation
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+        run: node scripts/verify-reservation.cjs
