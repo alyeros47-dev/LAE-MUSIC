@@ -30,16 +30,23 @@ async function inspect(){
    FROM sonic_test_tasks t LEFT JOIN prepaid_usage u ON u.artist_id=t.creator_id AND u.task_reference=t.task_id
    LEFT JOIN prepaid_lots l ON l.order_id=u.order_id AND l.artist_id=t.creator_id
    WHERE sha256(convert_to(t.task_id,'UTF8'))=decode($1,'hex')`,[digest]);
-  await db.query('COMMIT');
-  if(q.rowCount!==1)return {matches:q.rowCount};
+  if(q.rowCount!==1)throw Error();
   const {task_id,creator_id,...report}=q.rows[0];
-  if(report.status!=='pending'||report.state!=='reserved'||!report.active||!report.overdue||report.usable_output_seen||!env.MUSICAPI_API_KEY)return report;
-  stage='provider';
-  const r=await fetch('https://api.musicapi.ai/api/v1/sonic/task/'+encodeURIComponent(task_id),{headers:{Authorization:'Bearer '+env.MUSICAPI_API_KEY},redirect:'error',signal:AbortSignal.timeout(20000)});
-  const j=await r.json().catch(()=>({}));
-  if(r.status!==200)throw Error();
-  stage='settlement';
-  return await require('./close-verified-reservation.cjs')(db,creator_id,task_id,j);
+  const wallet=await require('../lib/prepaid-credits').wallet(db,creator_id);
+  const history=await db.query(`SELECT
+    count(*)::int AS matched,count(distinct p.order_id)::int AS packs,count(p.order_id)::int AS paid,
+    count(a.artist_id)::int AS complimentary,count(f.artist_id)::int AS launch,count(r.artist_id)::int AS grant,
+    count(b.artist_id)::int AS subscription
+    FROM sonic_test_tasks t
+    LEFT JOIN prepaid_usage p ON p.task_reference=t.task_id AND p.artist_id=t.creator_id AND p.state='completed'
+    LEFT JOIN artist_test_generations a ON a.task_reference=t.task_id AND a.artist_id=t.creator_id
+    LEFT JOIN artist_free_music_usage f ON f.task_reference=t.task_id AND f.artist_id=t.creator_id
+    LEFT JOIN launch_generation_usage r ON r.task_reference=t.task_id AND r.artist_id=t.creator_id
+    LEFT JOIN artist_studio_usage b ON b.generation_reference=t.task_id AND b.artist_id=t.creator_id
+    WHERE t.creator_id=$1 AND t.status='succeeded' AND encode(sha256(convert_to(t.task_id,'UTF8')),'hex')=ANY($2::text[])`,[creator_id,['9a0729d1431c0e893ab2286e141c98dab1bd23ed0acb1930090d8f544b39dade', 'a3d56143c626b20d19ec4a158db747527955cab591a0b105d77b768eab4eff01', '0d7f17cf5748a168985ce74e4c7a338b28b3bbd5840dff894dc47dbcfecc25db', '5cb6aa6f1d5b7cb99466f69f43ba9786bf30c452250505b785e01720395c69f5', '1ca46511dd447718547cb7174587417f6ac5d393c77b95f96c3108440912ffc6']]);
+  const audit=await db.query("SELECT 1 FROM studio_failure_decisions WHERE artist_id=$1 AND task_reference=$2 AND decision='credit_restored'",[creator_id,task_id]);
+  await db.query('COMMIT');
+  return {...report,available:wallet.available,audit:audit.rowCount,...history.rows[0],auto:s.autoDeploy,production:env.NODE_ENV==='production'};
  }finally{await db.end();}
 }
 inspect().then(report=>{
