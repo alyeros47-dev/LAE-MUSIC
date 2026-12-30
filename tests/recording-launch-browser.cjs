@@ -32,6 +32,7 @@ async function main(){
   }
   await go('/studio/stems');assert(await p.isVisible('#stem-notice'));assert(!await p.isVisible('#stem-run'));
   await go('/studio/recording?mode=pro');assert.equal(p.url(),origin+'/studio/upgrade');
+  for(const [id,mode] of [["register","register"],["login","signin"]])assert.equal(await p.getAttribute("#"+id,"href"),"/join?role=artist&mode="+mode+"&return=recording");
   assert.equal((await p.request.get(origin+'/web/pro.js')).status(),403);
   assert.equal((await p.request.get(origin+'/web/sounds/bank.json')).status(),403);
   let paid=false,starts=0;
