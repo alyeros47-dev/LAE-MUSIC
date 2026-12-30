@@ -10,7 +10,7 @@ import {affiliateFinancePage,affiliateAdminPanel} from './affiliate-payouts.js';
 import {rememberReferral,clearReferral,checkoutDestination} from './referral-context.js';
 import {guestBankCheckoutPage} from './guest-bank-checkout.js';
 import {openBankPayment,bankHistory,adminBankPayments} from './manual-bank-payments.js';
-import {membershipPage} from './artist-membership.js';
+import {membershipPage,agreementMarkup} from './artist-membership.js';
 import {affiliateEntry} from './affiliate-access.js';
 import {businessPage,publicContentPaths,syncPublicMetadata,hasInitialPublicInformation,clearPublicMetadata,hasInitialPublicCatalog} from './business.js';
 import {mountDescriptionStudio,ownerDescriptionStudio} from './description-studio.js';
@@ -414,12 +414,14 @@ async function beginCreditPayment(order,options={}){
  const q=saved.quote;
  if(!Number.isSafeInteger(q.purchase_minor)||q.purchase_minor<=0||!Number.isSafeInteger(q.service_charge_minor)||q.service_charge_minor<0||q.purchase_minor+q.service_charge_minor!==q.total_payable_minor||q.total_payable_minor!==Number(q.charge_minor)||Number(q.base_minor)!==Number(order.amount_minor)||q.charge_currency!==options.preferredCurrency)throw Error('The exact payment total could not be verified. Please try again.');
  if(q.total_payable_minor!==options.expectedTotalMinor){const error=Error('The exchange rate changed. Review the updated total before paying.');error.paymentQuote=q;throw error;}
+ if(options.active&&!options.active())return;
  const payload={quote_id:q.id};saved.started=true;
  let result;try{result=await api('/api/platform/checkout','POST',payload,{headers:{'Idempotency-Key':keyFor('checkout:'+q.id,payload)}});}catch(error){if(error instanceof TypeError)throw Error('The payment connection was interrupted. Press I want to pay again to resume the same payment.');throw error;}const c=result.checkout;
+ if(options.active&&!options.active())return;
  if(c.status==='paid'){clearKey('checkout:'+q.id);rememberCreditCheckout(c,session.artist.id);navigate('/credits?checkout='+encodeURIComponent(c.id));return;}
  let target;try{target=new URL(c.checkout_url);}catch{}
  const hosts=caps.mode==='live'?(provider.id==='monnify'?['sdk.monnify.com','checkout.monnify.com']:provider.id==='paystack'?['checkout.paystack.com']:['checkout.flutterwave.com']):['sandbox.sdk.monnify.com','checkout.paystack.com','checkout.flutterwave.com'];
- if(c.status!=='ready'||c.mode!==caps.mode||!target||target.protocol!=='https:'||target.username||target.password||target.port||!hosts.includes(target.hostname))throw Error('Your payment is awaiting confirmation. Keep this reference: '+String(c.reference||c.id||order.id)+'.');
+ if(c.status!=='ready'||c.mode!==caps.mode||!target||target.protocol!=='https:'||target.username||target.password||target.port||!hosts.includes(target.hostname))throw Error('We could not open checkout. If you paid, check your payment before trying again. Otherwise close this window and choose a package. Reference '+String(c.reference||c.id||order.id)+'.');
  rememberCreditCheckout(c,session.artist.id);window.location.assign(target.href);
 }
 function reviewCheckout(orderId,caps,{validityDays=null,preferredCurrency=null}={}){
@@ -467,12 +469,48 @@ async function studio(view) {
   }
   if(session.admin_user?.role==='owner'&&new URL(location.href).searchParams.get('artist')!=='1'&&(await api('/api/platform/capabilities')).description_studio)return ownerDescriptionStudio(view,{api,keyFor,clearKey,adminId:session.admin_user.id||'owner',toast,hasArtist:!!session.artist});
   if (!requireAccount(view)) return;
-  if(!await requireArtistPackage(view))return;
+  // A signed-in prepaid Creator can compose before buying. Payment,
+  // agreement and generation permissions remain enforced by the server.
+  const prepaidStudio=session.prepaid_enabled===true;
+  const subscription=prepaidStudio?await api('/api/artist/subscription'):null;
+  if(!prepaidStudio&&!await requireArtistPackage(view))return;
+  const agreement=subscription?.agreement_required?await api('/api/artist/agreement'):null;
+  if(!view.active())return;
   const [allowance, capabilities, history, wallet, lyricsHistory, voiceProfile, styleCatalog, dnaCatalogue] = await Promise.all([api('/api/artist/studio-allowance'), api('/api/platform/capabilities'), api('/api/artist/studio-history'), api('/api/generation/wallet'), api('/api/generation/history').catch(()=>({records:[],unavailable:true})),api('/api/voice/profile').catch(()=>({status:'unavailable',hasVoice:false})),api('/api/platform/studio/catalog'),api('/api/platform/studio/dna/catalog')]);
   const studioOptions=(items,neutral="Neutral — follow my description")=>`<option value="">${e(neutral)}</option>`+items.filter(x=>x.value!=="none").map(x=>`<option value="${e(x.value)}">${e(x.label)}</option>`).join('');
   if(!view.set(studioMarkup({e,allowance,capabilities:{...capabilities,prepaid_enabled:session.prepaid_enabled},wallet,history,dnaCatalogue,voiceProfile})))return;
   const form = $('lyrics-studio-form'), musicForm=$('studio-form');
 
+  if(agreement){
+    const terms=document.createElement('section');
+    terms.className='panel';
+    terms.innerHTML=`<details><summary>Read the Music Creator Agreement</summary>${agreementMarkup(agreement,e)}</details>
+      <label class="check"><input id="studio-agreement" type="checkbox"><span>I have read and accept the Music Creator Agreement.</span></label>
+      <p role="status" class="form-status">Accept once before generating music or lyrics.</p>`;
+    $('studio-workshop').prepend(terms);
+    const consent=$('studio-agreement');
+    consent.onchange=async()=>{
+      if(!consent.checked||consent.disabled)return;
+      consent.disabled=true;
+      const message=terms.querySelector('p[role=status]');
+      try{
+        await verifyStudioSession();
+        if(!view.active())return;
+        await api('/api/platform/membership/agreement','POST',{accepted:true,version:agreement.version,content_hash:agreement.content_hash});
+        terms.remove();
+        toast('Creator agreement accepted.');
+      }catch(error){
+        consent.checked=false;consent.disabled=false;message.textContent=error.message;
+      }
+    };
+  }
+  const checkAgreement=()=>{
+    const consent=$('studio-agreement');
+    if(!consent)return;
+    consent.scrollIntoView({block:'center'});
+    consent.focus({preventScroll:true});
+    throw Error(consent.disabled?'Please wait for your agreement to be saved.':'Review and accept the Music Creator Agreement above before generating.');
+  };
   const voiceReady=voiceProfile.hasVoice===true&&voiceProfile.status==='ready';
   const customVoiceOption=form.elements.voice.querySelector('option[value="custom"]');if(customVoiceOption&&!voiceReady)customVoiceOption.remove();
   musicForm.elements.useVoice.closest('label').hidden=true;
@@ -521,7 +559,7 @@ async function studio(view) {
   try { const draft = JSON.parse(localStorage.getItem('lae_studio_draft:' + session.artist.id)); if (draft) for (const name of ['title','idea','nativeLyrics','genre','language','voice','duration','beat','nativeLanguage','extraLanguage','lyricsType']) if (typeof draft[name] === 'string' && (name!=='lyricsModel'||['','gpt-6.1-sol','gpt-6-astra'].includes(draft[name]))) form.elements[name].value = draft[name]; } catch {}
   if(savedStudioDraft){lyricsOutput.value=savedStudioDraft.lyrics||'';styleOutput.value=savedStudioDraft.style||'';}
   bindMusicDNA(form,savedStudioDraft,dnaCatalogue);
-  const compact=bindStudioInterface({root:$('studio-workshop'),artistId:session.artist.id,voiceProfile,musicForm,lyricsForm:form,lyricsHistory,e,openGeneration:id=>showGeneration(id,view,capabilities.studio_release_import===true)});
+  const compact=bindStudioInterface({prepaidStudio,root:$('studio-workshop'),artistId:session.artist.id,voiceProfile,musicForm,lyricsForm:form,lyricsHistory,e,openGeneration:id=>showGeneration(id,view,capabilities.studio_release_import===true)});
   form.addEventListener('input', () => { if(form.dataset.descriptionMode==='true')return;try { const b = formData(form); delete b.rights;delete b.mood;if(form.elements.musicDnaLanguages)b.musicDnaLanguages=Array.from(form.elements.musicDnaLanguages.selectedOptions,o=>o.value); b.uploadCode=$('studio-upload-code').value;b.lyrics=lyricsOutput.value;b.style=styleOutput.value; localStorage.setItem('lae_studio_draft:' + session.artist.id, JSON.stringify(b)); } catch {} });
   const renderLyricsLibrary = () => {
     const box=$('lyrics-library'); if(!box || !view.active()) return;
@@ -538,7 +576,7 @@ async function studio(view) {
     event.preventDefault();
     const b=formData(form);if(form.elements.musicDnaLanguages)b.musicDnaLanguages=Array.from(form.elements.musicDnaLanguages.selectedOptions,o=>o.value);
     const button = $('generate-lyrics'), status = form.querySelector('.form-status'); let balanceVerified=false; button.disabled = true; status.classList.remove('error'); status.textContent = 'Writing your first draft…';
-    try { const payload = lyricsRequest(b); await verifyStudioSession(); const x = await api('/api/music/lyrics-generate', 'POST', payload, { headers: { 'Idempotency-Key': keyFor('lyrics:' + session.artist.id,payload) } }); if (!view.active()) return; form.elements.title.value = x.title; lyricsOutput.value = x.lyrics; styleOutput.value = x.style;  form.dispatchEvent(new Event('input')); status.textContent = x.inspection_simulation?'Inspection simulation — no provider call or real credit spent.':'Lyrics and style are ready. Review, copy or transfer them.'; clearKey('lyrics:' + session.artist.id); }
+    try { checkAgreement(); const payload = lyricsRequest(b); await verifyStudioSession(); const x = await api('/api/music/lyrics-generate', 'POST', payload, { headers: { 'Idempotency-Key': keyFor('lyrics:' + session.artist.id,payload) } }); if (!view.active()) return; form.elements.title.value = x.title; lyricsOutput.value = x.lyrics; styleOutput.value = x.style;  form.dispatchEvent(new Event('input')); status.textContent = x.inspection_simulation?'Inspection simulation — no provider call or real credit spent.':'Lyrics and style are ready. Review, copy or transfer them.'; clearKey('lyrics:' + session.artist.id); }
     catch (error) { if(error.status===502)clearKey('lyrics:' + session.artist.id); status.textContent = error.message; status.classList.add('error'); }
     finally {
       const [balance,saved]=await Promise.allSettled([api('/api/generation/wallet'),api('/api/generation/history')]);
@@ -551,6 +589,13 @@ async function studio(view) {
     }
   };
   bindForm(musicForm, async b => {
+    checkAgreement();
+    if(prepaidStudio&&b.generationMode!=='instrumental'&&!b.title.trim()){
+      b.title=b.lyrics.replace(/\[[^\]]*\]/g,'').trim().split(/\r?\n/)[0].trim().slice(0,80);
+      if(b.title.length<2)b.title='My song';
+      musicForm.elements.title.value=b.title;
+      musicForm.dispatchEvent(new Event('input'));
+    }
     await verifyStudioSession();
     if(b.generationMode!=='instrumental'&&['male','female'].includes(b.voice))b.style=b.style+'\nLead vocals: generic '+b.voice+' voice.';
     const payload = musicRequest(b,voiceProfile);
@@ -573,6 +618,15 @@ async function studio(view) {
   recheck.className='button secondary small';
   recheck.textContent='Check music balance';
   generateMusic.after(availability,recheck);
+  const buyCredits=prepaidStudio?$('studio-panel-music').querySelector('a[href="/credits"]'):null;
+  const purchaseHere=buyCredits?.cloneNode(true);
+  if(purchaseHere){
+    // Keep the purchase next to the action it unlocks when the balance is low.
+    purchaseHere.className='button';
+    purchaseHere.textContent='Buy credits and return to this song';
+    purchaseHere.id='studio-top-up';
+    availability.after(purchaseHere);
+  }
   let musicBalance=allowance, submittingMusic=false, balanceRead=0;
   function syncGenerateMusic(){
     const enabled=musicBalance?.active && (musicBalance.unlimited || musicBalance.remaining_generations>0);
@@ -584,6 +638,7 @@ async function studio(view) {
       : session.prepaid_enabled?'You need 25 available music credits. If a song is queued, check its status below before starting another.'
       : 'No music generations are available. Check the status of any queued song below.';
     availability.hidden=!availability.textContent;
+    if(buyCredits)purchaseHere.hidden=!!enabled||!configured||!musicBalance;
     recheck.hidden=!!enabled || !configured || submittingMusic;
   }
   async function refreshMusicAllowance(){
