@@ -1,0 +1,149 @@
+'use strict';
+// Actual customer UI/server/database; only Monnify and MusicAPI responses are fixtures.
+const assert=require('node:assert/strict'),crypto=require('node:crypto'),http=require('node:http'),{Pool}=require('pg');
+const {runtime}=require('./runtime.cjs'),{launchBrowser}=require('./browser-engine.cjs'),target=require('./ci-database.cjs').ciDatabase(),key=()=>crypto.randomUUID();
+(async()=>{
+ const control=new Pool({connectionString:target.href}),schema='monnify_public_'+crypto.randomBytes(6).toString('hex');await control.query('CREATE SCHEMA '+schema);const pool=new Pool({connectionString:target.href,options:'-c search_path='+schema});
+ const original=global.fetch,policy=require('../config/monnify-payments.json'),savedPolicy={...policy},transactions=new Map();let browser,server,latest,page,submissions=0;
+ const previousKey=process.env.MUSICAPI_API_KEY;
+ process.env.MUSICAPI_API_KEY='fixture-only';
+ const C=require('../lib/prepaid-credits');
+ // The upload-code handler normally reads the provider's audio after completion.
+ // Keep even that download entirely offline in this dedicated test process.
+ const media=require('../lib/media-download'),download=media.createMediaDownloader;
+ media.createMediaDownloader=()=>async url=>{
+  assert.equal(url,'https://cdn1.suno.ai/fixture-only.mp3');
+  return {bytes:Buffer.from('isolated test media')};
+ };
+ const actor={type:'admin',id:'isolated-owner'};
+ global.fetch=async(input,options={})=>{const url=new URL(input);if(url.hostname==='api.musicapi.ai'){
+   if(options.method==='POST'){submissions++;return Response.json({task_id:'fixture_song_once'});}
+   return Response.json({status:'succeeded',data:[{clip_id:'fixture_song_clip',title:'Our song',audio_url:'https://cdn1.suno.ai/fixture-only.mp3',state:'completed'}]});
+  }
+  assert.equal(url.hostname,'api.monnify.com');let d;
+  if(url.pathname.endsWith('/auth/login'))d={accessToken:'fixture_bearer',expiresIn:3600};
+  else if(url.pathname.endsWith('/init-transaction')){latest={...JSON.parse(options.body),transactionReference:'MNFY|public|'+transactions.size,paymentStatus:'PENDING',amountPaid:'0.00',currency:'NGN'};transactions.set(latest.paymentReference,latest);d={...latest,checkoutUrl:'https://sdk.monnify.com/checkout/'+latest.paymentReference};}
+  else if(url.pathname.endsWith('/query'))d=transactions.get(url.searchParams.get('paymentReference'));
+  else d=[...transactions.values()].find(t=>t.transactionReference===decodeURIComponent(url.pathname.split('/').at(-1)));
+  assert(d);return Response.json({requestSuccessful:true,responseCode:'0',responseBody:d});
+ };
+ try{
+  const env={MUSICAPI_API_KEY:'fixture-only',NODE_ENV:'test',ADMIN_KEY:'PublicCheckoutFixtureOwner123',STUDIO_RELEASE_WORKER_ENABLED:'false',MONNIFY_API_KEY:'MK_PROD_fixture_not_real',MONNIFY_SECRET_KEY:'public_fixture_monnify_secret',MONNIFY_CONTRACT_CODE:'1000000001',MONNIFY_BASE_URL:'https://api.monnify.com'};
+  let app=await runtime({pool,env});await require('./artist-launch-fixture.cjs').filledPromotion(pool);await pool.query("INSERT INTO currency_rate_snapshots(id,source,as_of,next_update,rates) VALUES($1,'exchangerate-api',NOW()-INTERVAL '1 minute',NOW()+INTERVAL '1 day',$2)",[key(),JSON.stringify({USD:'1',NGN:'1350'})]);
+  const api=async(path,body,cookie)=>{const r=await app.request(path,{method:body===undefined?'GET':'POST',body,headers:{...(cookie?{cookie}:{}),'idempotency-key':key(),'content-type':'application/json'}});assert(r.status<300,r.text);return {data:r.json(),cookie:[r.headers['set-cookie']||[]].flat().map(s=>s.split(';')[0]).join('; ')};};
+  const buyer=await api('/api/listener/register',{name:'Public Premium Buyer',email:'buyer@public.invalid',password:'PublicFixturePass123',confirmPassword:'PublicFixturePass123'}),admin=await api('/api/admin/login',{password:env.ADMIN_KEY});
+  const proof=await api('/api/platform/admin/monnify/checkout',{role:'listener',email:'buyer@public.invalid',plan:'monthly',confirm_real_payment:true},admin.cookie);latest.paymentStatus='PAID';latest.amountPaid=latest.amount;await api('/api/platform/admin/monnify/verify',{role:'listener',attempt_id:proof.data.checkout.id},admin.cookie);
+  // The disposable database uses its own genuinely fulfilled fixture receipt.
+  Object.assign(policy,{public_enabled:true,live_acceptance_confirmed:true,successful_payment_reference:proof.data.checkout.reference});app=await runtime({pool,env});
+  await C.saveSettings(pool,actor,{enabled:true,unit_minor:75,minimum_quantity:2,validity_days:30,direct_percent:20,referral_days:90,reason:'Isolated checkout test policy',transition_approved:true},key());
+  await C.saveCapacity(pool,actor,{remaining_requests:10000,safety_requests:0,valid_until:new Date(Date.now()+3600000).toISOString(),evidence:'Simulated capacity only'},key());
+  server=http.createServer(async(req,res)=>{try{const chunks=[];for await(const b of req)chunks.push(b);const raw=Buffer.concat(chunks),r=await app.request(req.url,{method:req.method,headers:req.headers,...(raw.length?{body:raw}:{})});res.writeHead(r.status,r.headers);res.end(r.body);}catch{res.writeHead(500);res.end('Fixture failure');}});await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;browser=await launchBrowser();
+  const context=await browser.newContext({viewport:{width:390,height:850},isMobile:true,hasTouch:true,locale:'en-NG',serviceWorkers:'block'});
+  const email='new-creator@fixture.invalid',password='NewCreatorFixture2026';
+  await context.route('**/*',async route=>{
+   const url=new URL(route.request().url());
+   if(url.origin===origin)return route.continue();
+   if(url.origin==='https://sdk.monnify.com'){
+    const tx=transactions.get(url.pathname.split('/').at(-1));assert(tx);
+    const cb=new URL(tx.redirectUrl);
+    return route.fulfill({contentType:'text/html',body:'<a href="'+origin+cb.pathname+cb.search+'">Return from test checkout</a>'});
+   }
+   return route.abort();
+  });
+  page=await context.newPage();page.setDefaultTimeout(25000);
+  const errors=[],requests=[];
+  page.on('pageerror',e=>{console.log('page error',e.message);errors.push(e.message)});
+  page.on('request',r=>requests.push(new URL(r.url()).pathname));
+  page.on('response',r=>{
+   const path=new URL(r.url()).pathname;
+   if(r.status()>=400&&/^\/api\/(music\/sonic|platform\/(payments|checkout|credits))/.test(path))errors.push([path,r.status()]);
+  });
+  const login=async register=>{
+   await page.goto(origin+'/join?role=artist&mode='+(register?'register':'signin'));
+   const form=page.locator('#auth-form');
+   if(register){
+    await form.locator('[name=name]').fill('New Test Creator');
+    const country=form.locator('[name=country]');
+    if(await country.evaluate(n=>n.tagName==='SELECT'))await country.selectOption({label:'Nigeria'});else await country.fill('Nigeria');
+    await form.locator('[name=confirmPassword]').fill(password);
+   }
+   await form.locator('[name=email]').fill(email);
+   await form.locator('[name=password]').fill(password);
+   await form.locator('button[type=submit],button:not([type])').last().click();
+   await page.waitForURL('**/workspace*');
+   console.log('PASS mobile',register?'registration':'sign in');
+  };
+  await login(true);await context.clearCookies();await login(false);
+  const customer=(await (await page.request.get(origin+'/api/platform/session')).json()).artist;
+  assert(customer);assert.equal(customer.email,email);
+  const balance=async()=>Number((await C.wallet(pool,customer.id)).available);
+  assert.equal(await balance(),0);
+  await page.click('#open-menu');await page.click('#sidebar a[href="/studio"]');
+  const song=page.locator('#studio-form');
+  await song.waitFor();
+  const lyrics='Thank you for the joyful morning and for the promise of the day',style='Joyful gospel praise with acoustic guitar';
+  await song.locator('[name=lyrics]').fill(lyrics);
+  await song.locator('[name=style]').fill(style);
+  assert(await song.locator('[type=submit]').isDisabled());
+  const packages=async ()=>{
+   await page.waitForSelector('#credit-purchase');
+   assert(await page.locator('.credit-package').count()>=6);
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  };
+  await page.click('#studio-top-up');await packages();
+  const initial=transactions.size;
+  assert(!requests.some(p=>p.includes('/payments/checkouts/')||p.endsWith('/credits/purchase')));
+  const start=async()=>{
+   await page.click('[data-quantity="50"]');await page.click('#credit-purchase [type=submit]');
+   await page.check('#credit-consent [name=validity]');await page.click('#credit-consent [type=submit]');
+   await page.waitForURL('https://sdk.monnify.com/**');
+   assert.equal(await balance(),0);
+  };
+  await start();
+  const abandoned=latest,attempts=requests.filter(p=>p.includes('/payments/checkouts/')).length;
+  await page.goto(origin+'/credits');await packages();
+  await page.getByText('Purchase History',{exact:true}).click();
+  await page.waitForSelector('.finance-back');
+  await page.click('.finance-back');await packages();
+  assert.equal(requests.filter(p=>p.includes('/payments/checkouts/')).length,attempts);
+  await page.getByText('Check an earlier payment').click();
+  await page.waitForSelector('#credit-payment-retry');
+  await page.getByText('Back to credit packages').click();await packages();
+  console.log('PASS abandoned checkout and return to packages');
+  await start();
+  assert.notEqual(abandoned.paymentReference,latest.paymentReference);
+  assert.equal(transactions.size,initial+2);
+  const callback=new URL(latest.redirectUrl);
+  await page.getByText('Return from test checkout').click();
+  await page.waitForSelector('#credit-payment-retry');
+  assert.equal(await balance(),0);
+  latest.paymentStatus='PAID';latest.amountPaid=latest.amount;
+  await page.waitForURL('**/studio?tab=music',{timeout:50000});
+  await song.waitFor();
+  assert.equal(await balance(),50);
+  await page.goto(origin+callback.pathname+callback.search);await page.waitForURL('**/studio?tab=music');await song.waitFor();
+  assert.equal(await balance(),50);assert.equal(submissions,0);
+  assert.equal(await song.locator('[name=lyrics]').inputValue(),lyrics);
+  assert.equal(await song.locator('[name=style]').inputValue(),style);
+  console.log('PASS automatic credit allocation, duplicate callback and draft recovery');
+  if(await page.isVisible('#studio-agreement')){
+   await page.check('#studio-agreement');await page.waitForSelector('#studio-agreement',{state:'detached'});
+  }
+  await song.locator('[name=rights]').check();
+  await song.locator('[type=submit]').click();
+  await page.waitForSelector('#new-generation',{timeout:17000});
+  await page.getByLabel('Upload code for Our song').waitFor();
+  assert.equal(submissions,1);
+  assert.equal(await balance(),25);
+  assert.equal((await pool.query("SELECT status FROM sonic_test_tasks WHERE creator_id=$1",[customer.id])).rows[0].status,'succeeded');
+  assert.deepEqual(errors,[]);
+  console.log('PASS single generation, 25 remaining, no browser errors');
+ }catch(e){
+  if(page)console.log(new URL(page.url()).pathname,(await page.locator('#page').innerText({timeout:1000}).catch(()=>'' )).slice(-510));
+  throw e;
+ }finally{
+  if(previousKey===undefined)delete process.env.MUSICAPI_API_KEY;else process.env.MUSICAPI_API_KEY=previousKey;
+  media.createMediaDownloader=download;
+  Object.assign(policy,savedPolicy);global.fetch=original;await browser?.close();if(server)await new Promise(r=>server.close(r));await pool.end();await control.query('DROP SCHEMA '+schema+' CASCADE');await control.end();
+ }
+})().catch(e=>{console.error(e);process.exitCode=1;});
