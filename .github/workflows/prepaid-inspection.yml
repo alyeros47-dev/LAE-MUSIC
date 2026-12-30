@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       credit_payment_incident:
-        description: Check one recent checkout and reconcile only a unique confirmed missing purchase
+        description: Read-only confirmation of the status of the original checkout
         type: boolean
         default: false
 permissions:

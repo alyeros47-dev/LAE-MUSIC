@@ -1,6 +1,6 @@
 'use strict';
 const {Pool}=require('pg');
-const {recoverable}=require('../lib/payments/credit-payment-recovery');
+
 const credits=require('../lib/prepaid-credits');
 const {inventory,serviceValid}=require('./audit-existing-service.cjs');
 const cutoff=Date.parse('2026-12-30T13:35:00Z');
@@ -21,7 +21,7 @@ async function main(){
  if(!env.DATABASE_URL||env.LAE_REVIEW_ENVIRONMENT||env.LAE_REVIEW_TEST_ACCESS)throw Error();
  const adapter=require('../lib/payments/monnify-runtime').adapter(env);
  if(!adapter.configured||!adapter.verified)throw Error();
- const pool=new Pool({...require('../lib/database').databaseOptions(env),max:2,statement_timeout:20000});
+ const pool=new Pool({...require('../lib/database').databaseOptions(env),max:2,statement_timeout:20000,options:'-c default_transaction_read_only=on'});
  try{return await check(pool,adapter,env);}finally{await pool.end();}
 }
 const select=`SELECT a.id,a.reference,a.quote_id,a.order_id,a.provider,a.mode,a.merchant_id,a.status,a.created_at,
@@ -35,62 +35,42 @@ const select=`SELECT a.id,a.reference,a.quote_id,a.order_id,a.provider,a.mode,a.
  JOIN payment_checkout_quotes q ON q.id=a.quote_id AND q.order_id=o.id
  LEFT JOIN commerce_receipts r ON r.order_id=o.id LEFT JOIN prepaid_lots l ON l.order_id=o.id
  WHERE o.kind='prepaid_generation_credits' AND a.provider='monnify' AND a.mode='live'`;
-async function check(pool,adapter,env){
- stage='orders';
- const find=async()=> (await pool.query(select+` AND a.created_at <= $1::timestamptz
- AND (a.created_at >= $1::timestamptz - interval '2 hours' OR o.paid_at >= $1::timestamptz - interval '2 hours'
- OR (o.status='pending' AND a.created_at >= now()-interval '48 hours'))
+async function check(pool,adapter){
+ stage='read_only';
+ if((await pool.query('SHOW transaction_read_only')).rows[0].transaction_read_only!=='on')throw Error();
+ const rows=(await pool.query(select+` AND a.created_at <= $1::timestamptz
+ AND a.created_at >= $1::timestamptz - interval '48 hours'
  ORDER BY a.created_at DESC LIMIT 16`,[new Date(cutoff)])).rows;
- const rows=await find();
- const recent=rows.filter(a=>+a.created_at>=cutoff-7200000||a.state==='paid');
- const scope=recent.length?recent:rows;
- if(!scope.length)return 'no_checkout';
- if(rows.length>=16&&(!recent.length||recent.length===16))return 'too_many';
- stage='provider';
+ if(!rows.length||rows.length>=16)return 'outside_scope';
+ const latest=rows[0];
+ const flags=new Set();
  const paid=[];
- let unresolved=false,missing=false;
- for(const a of scope){
+ stage='provider_status';
+ for(const a of rows){
   let p;
-  try{p=await adapter.retrievePayment(a.reference);}catch(err){
-   unresolved=true;
-   if(err.message==='Invalid Monnify amount.')missing=true;
-   continue;
-  }
+  try{p=await adapter.retrievePayment(a.reference);}catch{flags.add('unknown');continue;}
   if(p.status!=='paid'){
-   if(a.receipt||a.allocated||a.state==='paid')return 'status_discrepancy';
+   const status=['pending','expired','failed','cancelled','reversed','refunded','partially_paid','overpaid','abandoned'].includes(p.status)?p.status:'unconfirmed';
+   flags.add(status);
+   if(p.amountMinor>0)flags.add('funds_reported');
+   if(a===latest)flags.add('latest_'+status);
    continue;
   }
-  if(p.reference!==a.reference||p.id!==a.reference||!p.providerTransactionId||p.mode!=='live'||p.merchantId!==adapter.merchantId||a.merchant_id!==adapter.merchantId||p.currency!=='NGN'||p.currency!==a.charge_currency)return 'binding_review';
-  if(p.orderId!==a.order_id||p.quoteId!==a.quote_id)return 'metadata_review';
-  if(!Number.isSafeInteger(p.amountMinor)||p.amountMinor<=0||p.amountMinor!==Number(a.charge_minor))return 'amount_review';
-  paid.push({a,p});
+  if(p.reference!==a.reference||p.id!==a.reference||!p.providerTransactionId||p.mode!=='live'||p.merchantId!==adapter.merchantId||a.merchant_id!==adapter.merchantId||p.currency!=='NGN'||p.currency!==a.charge_currency||p.orderId!==a.order_id||p.quoteId!==a.quote_id||p.amountMinor!==Number(a.charge_minor))return 'binding_review';
+  paid.push(a);
  }
- if(paid.length>1)return 'multiple_confirmations';
- if(unresolved)return missing?'amount_unavailable':'verification_incomplete';
- if(!paid.length)return recent.length?'no_recent_confirmation':'no_confirmation';
- const [{a,p}]=paid;
- if(!a.clear)return 'review';
- let attempted=false;
- if(!a.allocated&&!a.receipt){
-  if(!recoverable({order:{id:a.order_id,kind:a.kind,status:a.state},attempt:a,payment:p,adapter})||!current())return 'outside_recovery';
-  stage='recheck';
-  const fresh=await find();
-  const b=fresh.find(x=>x.id===a.id);
-  if(!b||!b.clear||b.artist_id!==a.artist_id||fresh.some(x=>!rows.some(y=>y.id===x.id)))return 'changed';
-  if(!b.allocated&&!b.receipt&&b.state==='pending'){
-   stage='reconciliation';
-   attempted=true;
-   try{await require('../lib/payments/monnify-control').create({pool,env}).artistVerify(b.artist_id,b.id);}catch{}
+ const answer={outstanding:[...flags],same_account:rows.every(x=>x.artist_id===latest.artist_id),paid:'none'};
+ if(paid.length>1)answer.paid='ambiguous';
+ if(paid.length===1){
+  const a=paid[0];
+  answer.latest_paid=a===latest;
+  answer.paid='review';
+  if(a.clear&&a.receipt&&a.allocated&&a.correct&&a.state==='paid'&&a.status==='paid'){
+   const lot=(await credits.wallet(pool,a.artist_id)).lots.find(l=>l.order_id===a.order_id);
+   if(lot&&!lot.expired&&await credits.hasAccess(pool,a.artist_id))answer.paid=lot.remaining_generations>0?'available':'used_or_reserved';
   }
  }
- stage='receipt';
- const final=(await pool.query(select+' AND a.id=$1',[a.id])).rows[0];
- if(!final||final.artist_id!==a.artist_id||!final.clear||!final.receipt||!final.allocated||!final.correct||final.state!=='paid'||final.status!=='paid')return attempted?'confirmed_not_reconciled':'ledger_review';
- stage='wallet';
- const lot=(await credits.wallet(pool,a.artist_id)).lots.find(l=>l.order_id===a.order_id);
- if(!lot||lot.expired||!await credits.hasAccess(pool,a.artist_id))return 'access_review';
- if(lot.remaining_generations<1)return 'allocated_used_or_reserved';
- return attempted?'verified_recovered_available':'verified_already_available';
+ return JSON.stringify(answer);
 }
 if(require.main===module)main().catch(()=> 'blocked_'+stage).then(status=>{
  const key=require('node:fs').readFileSync(__dirname+'/verification-return.pub');
