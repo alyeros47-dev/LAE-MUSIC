@@ -41,7 +41,7 @@ test("every static sidebar/header/footer page link and legacy account/studio ent
     assert.match(r.headers["content-type"], /text\/html/, link);
     assert(
       r.text.includes(
-        link === "/offline" ? "/web/offline-app.js" : "/web/app.js",
+        link === "/studio/recording" ? "/web/natural-recording.js" : link === "/offline" ? "/web/offline-app.js" : "/web/app.js",
       ),
       link + " must open the integrated frontend",
     );

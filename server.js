@@ -181,6 +181,7 @@ const server=http.createServer((req,res)=>require('./lib/request-context').run({
 
  if(await platform.guardAccount(req,res))return;
  if(await require('./lib/artist-access').guard(req,res,url,{pool,me,json,env:process.env}))return;
+ if(await require('./lib/recording-studio').handle(req,res,url,{me,pool,json}))return;
  if(await platform.handler(req,res,url))return;
  if(await require('./artist-voice')(req,res,p,{me,pool,validOrigin,storage:music.storage,presign:music.presign,headObject:music.headObject}))return;
  if(await require('./musicapi-sonic')(req,res,p,{me,pool,validOrigin}))return;
