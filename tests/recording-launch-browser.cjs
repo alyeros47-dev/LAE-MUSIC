@@ -7,8 +7,8 @@ const {handle}=require('../lib/recording-studio');
 const json=(res,status,data)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(data));};
 const server=http.createServer(async(req,res)=>{
  const url=new URL(req.url,'http://localhost');
- const member=req.headers.cookie==='test=pro';
- const pool={query:async()=>({rows:member?[{expires_at:new Date(Date.now()+86400000)}]:[]})};
+ const member=req.headers.cookie==='test=pro',grant=req.headers.cookie==='test=grant';
+ const pool={query:async()=>({rows:grant?[{expires_at:null,complimentary:true}]:member?[{expires_at:new Date(Date.now()+86400000)}]:[]})};
  if(!await handle(req,res,url,{pool,me:async()=>({id:1}),json}))json(res,404,{error:'Unavailable'});
 });
 async function main(){
@@ -53,6 +53,13 @@ async function main(){
   });
   await click('action');await p.waitForFunction(()=>document.querySelector('#action').textContent.includes('3,000'));assert.equal(starts,0);
   await click('action');await p.waitForSelector('#open:visible');assert(paid);assert.equal(starts,1);
+  await p.context().clearCookies();
+  await p.context().addCookies([{name:'test',value:'grant',url:origin}]);
+  await go('/studio/upgrade');
+  await p.waitForSelector('#m-add:enabled');assert.equal(p.url(),origin+'/studio/recording?mode=pro');await fit();
+  assert.equal((await (await p.request.get(origin+'/api/recording/session')).json()).complimentary,true);
+  assert.equal((await p.request.get(origin+'/web/sounds/bank.json')).status(),200);
+  assert.equal(starts,1,'complimentary access never starts a payment');
   await p.context().clearCookies();
   await go('/studio/recording');await fit();
   assert(!await p.isVisible('#enhanced'));assert(!await p.isVisible('#master'));
