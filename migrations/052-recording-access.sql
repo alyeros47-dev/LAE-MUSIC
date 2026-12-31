@@ -1,4 +1,4 @@
--- Account-bound Professional Recording Studio access, separate from purchases.
+-- Additive account-bound Professional Recording Studio access, separate from purchases.
 -- No public grant endpoint. Existing paid months retain their original dates.
 SET LOCAL lock_timeout='5s';
 CREATE TABLE recording_complimentary_access (
