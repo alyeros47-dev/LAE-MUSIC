@@ -27,6 +27,10 @@ function problem(error){
  button('Check access again',init);
 }
 function active(info){
+ if(info.complimentary===true){
+   location.replace('/studio/recording?mode=pro');
+   return true;
+ }
  if(!info.professional_until)return false;
  el('action').hidden=true;
  message('Your Professional Studio is active until '+new Date(info.professional_until).toLocaleString()+'.');
