@@ -86,11 +86,17 @@ document.addEventListener('lae-guide-account',async ({detail:account})=>{
   if(current==='payment'&&location.pathname==='/studio'){close();resetGuide();}
   return;
  }
- owner=identity;dismiss();resetGuide();clearHandoff();
+ // Initial session discovery can finish after the customer has already
+ // opened Help. Keep that interaction intact on the first page load.
+ const discovering=!owner&&account&&!panel.hidden;
+ owner=identity;
+ if(!discovering){
+ dismiss();resetGuide();clearHandoff();
  conversation='';request=null;prior='';field.value='';status.textContent='';chatVersion++;
  busy=false;send.disabled=false;field.disabled=false;
  log.replaceChildren(text('p','Keep passwords and private details out of chat.','support-message assistant'));
  if(!panel.hidden)close();
+ }
  if(!account)return;
  try{
   const response=await fetch('/api/platform/support/welcome',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(account)});
