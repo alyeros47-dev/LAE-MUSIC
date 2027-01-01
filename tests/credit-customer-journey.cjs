@@ -201,6 +201,8 @@ const {runtime}=require('./runtime.cjs'),{launchBrowser}=require('./browser-engi
    await page.route('**/api/voice/profile',r=>r.fulfill({json:profile}));
    await ask('voice');assert.match(await detail.innerText(),note);
    assert.doesNotMatch(await detail.innerText(),/Verify & Create Persona/);
+   // Closing Help keeps the last topic. Return to the menu between profiles.
+   await help.locator('.guide-home').click();
    await help.locator('.support-close').click();await page.unroute('**/api/voice/profile');
   }
   assert(!requests.some(p=>p.endsWith('/support/chat')));
