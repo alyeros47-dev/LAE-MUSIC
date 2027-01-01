@@ -58,7 +58,7 @@ const {runtime}=require('./runtime.cjs'),{launchBrowser}=require('./browser-engi
    const path=new URL(r.url()).pathname;
    if(r.status()>=400&&/^\/api\/(music\/sonic|platform\/(payments|checkout|credits))/.test(path))errors.push([path,r.status()]);
   });
-  const login=async register=>{
+  const login=async (register,mail=email)=>{
    await page.goto(origin+'/join?role=artist&mode='+(register?'register':'signin'));
    const form=page.locator('#auth-form');
    if(register){
@@ -67,13 +67,51 @@ const {runtime}=require('./runtime.cjs'),{launchBrowser}=require('./browser-engi
     if(await country.evaluate(n=>n.tagName==='SELECT'))await country.selectOption({label:'Nigeria'});else await country.fill('Nigeria');
     await form.locator('[name=confirmPassword]').fill(password);
    }
-   await form.locator('[name=email]').fill(email);
+   await form.locator('[name=email]').fill(mail);
    await form.locator('[name=password]').fill(password);
    await form.locator('button[type=submit],button:not([type])').last().click();
    await page.waitForURL('**/workspace*');
    console.log('PASS mobile',register?'registration':'sign in');
   };
-  await login(true);await context.clearCookies();await login(false);
+  const help=page.locator('#customer-support');
+  const detail=help.locator('.guide-advice');
+  const ask=async key=>{
+   await help.locator('.support-launch').click();
+   await help.locator('.guide-menu [data-topic="'+key+'"]').click();
+   await detail.locator('a').first().waitFor();
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  };
+  const follow=async path=>{
+   const link=detail.locator('a[href="'+path+'"]');
+   await link.click();await page.waitForURL(origin+path);
+   await help.locator('.support-window').waitFor({state:'hidden'});
+  };
+  await login(true);
+  await help.locator('.guide-welcome').waitFor();
+  await help.getByText('Show Me How').click();
+  await detail.locator('a[href="/credits"]').waitFor();
+  assert.match(await detail.innerText(),/25 credits/);
+  await follow('/studio?tab=music');
+  await page.waitForSelector('#studio-form');
+  await context.clearCookies();await login(false);
+  await help.locator('.support-launch').waitFor();
+  assert(!await help.locator('.guide-welcome').isVisible());
+  console.log('PASS one-time first song prompt and direct Studio handoff');
+  for(const [key,path,selector] of [
+    ['voice','/studio?tab=voice','#studio-panel-voice'],
+    ['upload','/workspace?tab=music&view=upload','#page a[href="/credits"]'],
+    ['learn','/how-it-works','#page h1'],
+    ['other','/faq','#page h1'],
+    ['record','/studio/recording','#help']
+  ]){
+   await ask(key);await follow(path);await page.waitForSelector(selector);
+   console.log('PASS guide link',key);
+  }
+  await page.goto(origin+'/workspace');
+  await ask('credits');await follow('/credits');await page.waitForSelector('#credit-purchase');
+  await ask('music');await follow('/studio?tab=music');await page.waitForSelector('#studio-form');
+  await page.goto(origin+'/workspace');
+  assert(!requests.some(p=>p.endsWith('/support/chat')));
   const customer=(await (await page.request.get(origin+'/api/platform/session')).json()).artist;
   assert(customer);assert.equal(customer.email,email);
   const balance=async()=>Number((await C.wallet(pool,customer.id)).available);
@@ -90,7 +128,9 @@ const {runtime}=require('./runtime.cjs'),{launchBrowser}=require('./browser-engi
    assert(await page.locator('.credit-package').count()>=6);
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   };
-  await page.click('#studio-top-up');await packages();
+  assert(await page.isVisible('#studio-top-up'));
+  await ask('music');assert.match(await detail.innerText(),/need more available credits/);
+  await follow('/credits');await packages();
   const initial=transactions.size;
   assert(!requests.some(p=>p.includes('/payments/checkouts/')||p.endsWith('/credits/purchase')));
   const start=async()=>{
@@ -117,12 +157,20 @@ const {runtime}=require('./runtime.cjs'),{launchBrowser}=require('./browser-engi
   await page.getByText('Return from test checkout').click();
   await page.waitForSelector('#credit-payment-retry');
   assert.equal(await balance(),0);
+  await ask('credits');await detail.locator('[data-topic=payment]').click();
+  await detail.locator('a[href^="/credits?checkout="]').waitFor();
+  assert.match(await detail.innerText(),/no confirmed payment/);
+  await help.locator('.support-close').click();
   latest.paymentStatus='PAID';latest.amountPaid=latest.amount;
   await page.waitForURL('**/studio?tab=music',{timeout:50000});
   await song.waitFor();
   assert.equal(await balance(),50);
   await page.goto(origin+callback.pathname+callback.search);await page.waitForURL('**/studio?tab=music');await song.waitFor();
   assert.equal(await balance(),50);assert.equal(submissions,0);
+  await ask('music');
+  assert.match(await detail.innerText(),/50 available music credits/);
+  assert.equal(await detail.locator('a[href="/credits"]').count(),0);
+  await follow('/studio?tab=music');await song.waitFor();
   assert.equal(await song.locator('[name=lyrics]').inputValue(),lyrics);
   assert.equal(await song.locator('[name=style]').inputValue(),style);
   console.log('PASS automatic credit allocation, duplicate callback and draft recovery');
@@ -136,6 +184,37 @@ const {runtime}=require('./runtime.cjs'),{launchBrowser}=require('./browser-engi
   assert.equal(submissions,1);
   assert.equal(await balance(),25);
   assert.equal((await pool.query("SELECT status FROM sonic_test_tasks WHERE creator_id=$1",[customer.id])).rows[0].status,'succeeded');
+  await ask('music');await detail.locator('[data-topic=status]').click();
+  await detail.getByText(/latest generation finished/).waitFor();
+  await follow('/studio?tab=library&view=history');await page.waitForSelector('#studio-history [data-generation]');
+  assert(!requests.some(p=>p.endsWith('/support/chat')));
+  await ask('upload');await follow('/workspace?tab=music&view=upload');
+  await page.waitForSelector('#upload-form');
+  await ask('credits');await detail.locator('[data-topic=payment]').click();
+  await detail.getByText(/most recent credit order.*marked paid/).waitFor();
+  await follow('/credits?tab=history');await page.waitForSelector('.finance-back');
+  for(const [profile,note] of [
+    [{status:'ready',hasVoice:true},/saved voice is ready/],
+    [{status:'submitting'},/not ready yet/],
+    [{status:'failed',failure:{retry_allowed:false}},/needs a review/]
+  ]){
+   await page.route('**/api/voice/profile',r=>r.fulfill({json:profile}));
+   await ask('voice');assert.match(await detail.innerText(),note);
+   assert.doesNotMatch(await detail.innerText(),/Verify & Create Persona/);
+   // Closing Help keeps the last topic. Return to the menu between profiles.
+   await help.locator('.guide-home').click();
+   await help.locator('.support-close').click();await page.unroute('**/api/voice/profile');
+  }
+  assert(!requests.some(p=>p.endsWith('/support/chat')));
+  await context.clearCookies();
+  await login(true,'new-creator-two@fixture.invalid');
+  await help.getByText('Maybe Later').click();
+  await page.reload();
+  await help.locator('.support-launch').waitFor();
+  await page.waitForSelector('.creator-dashboard');
+  assert(!await help.locator('.guide-welcome').isVisible());
+  assert.equal((await pool.query('SELECT 1 FROM support_welcomes WHERE creator_id IS NOT NULL')).rowCount,2);
+  await ask('credits');assert.match(await detail.innerText(),/0 available music credits/);
   assert.deepEqual(errors,[]);
   console.log('PASS single generation, 25 remaining, no browser errors');
  }catch(e){

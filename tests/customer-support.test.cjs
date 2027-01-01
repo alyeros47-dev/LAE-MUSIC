@@ -36,7 +36,7 @@ test('nonowner admin cannot read or mutate support settings',async()=>{const h=h
 test('public support and assets work without sign-in; cross-origin chat is rejected',async()=>{
  const app=await require('./runtime.cjs').runtime({env:{SUPPORT_WHATSAPP_NUMBER:'+2347040728318'}});
  const r=await app.request('/api/support/config');assert.equal(r.status,200);const publicConfig=r.json();assert(!Object.hasOwn(publicConfig,'whatsapp_number'));assert(!Object.hasOwn(publicConfig,'model'));assert(!Object.hasOwn(publicConfig,'daily_token_limit'));
- for(const asset of ['/web/customer-support.js','/web/customer-support.css','/web/customer-support-admin.js'])assert.equal((await app.request(asset)).status,200);
+ for(const asset of ['/web/customer-support.js','/web/customer-support-guide.js','/web/customer-support.css','/web/customer-support-admin.js'])assert.equal((await app.request(asset)).status,200);
  const foreign=await app.request('/api/support/chat',{method:'POST',headers:{origin:'https://other.example','sec-fetch-site':'cross-site'},body:{message:'hello'}});assert.equal(foreign.status,403);
  const own=await app.request('/api/support/chat',{method:'POST',headers:{origin:'http://lae.test'},body:{message:'How do I save offline?'}});assert.equal(own.status,200);assert.equal(own.json().ai,false);assert.equal(own.json().whatsapp_number,'2347040728318');
  const admin=await app.request('/api/platform/admin/support');assert.equal(admin.status,401);
@@ -67,3 +67,9 @@ const recordedOfficialReplies=require('./fixtures/customer-support-official-resp
 // Preserve historical replies unchanged; revised launch packages and referrals use the current six-scenario fixtures above.
 for(const record of recordedOfficialReplies.filter(r=>!['company','packages','commissions'].includes(r.scenario)))test('recorded real AI response: '+record.scenario,()=>{const scenario=require('./customer-support-scenarios.cjs').scenarios.find(s=>s.id===record.scenario);assert(scenario);scenario.verify({answer:record.answer,escalate:record.escalation});});
 test('payment check permits a no-second-payment warning and rejects an instruction to pay twice',()=>{const scenario=require('./customer-support-scenarios.cjs').scenarios.find(s=>s.id==='payment');assert.doesNotThrow(()=>scenario.verify({answer:'Our representative will investigate. You don’t need to repeat those checks or pay again.',escalate:true}));assert.throws(()=>scenario.verify({answer:'Our representative will investigate. Please pay again.',escalate:true}));});
+
+test('model replies cannot stand in for the signed-in guide or reuse a price from another product',()=>{
+ for(const answer of ['Your song is ready.','Your voice profile is ready.','You have 50 music credits.','Your payment is confirmed.','One music generation costs $1.80.','One song costs 567 credits.']){
+   assert.throws(()=>support.checked({answer,article_ids:['packages'],topic:'packages'},kb),answer);
+ }
+});
