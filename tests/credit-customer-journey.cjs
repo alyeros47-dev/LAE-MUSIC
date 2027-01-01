@@ -193,9 +193,16 @@ const {runtime}=require('./runtime.cjs'),{launchBrowser}=require('./browser-engi
   await ask('credits');await detail.locator('[data-topic=payment]').click();
   await detail.getByText(/most recent credit order.*marked paid/).waitFor();
   await follow('/credits?tab=history');await page.waitForSelector('.finance-back');
-  await page.route('**/api/voice/profile',r=>r.fulfill({json:{status:'ready',hasVoice:true}}));
-  await ask('voice');assert.match(await detail.innerText(),/saved voice is ready/);
-  await help.locator('.support-close').click();await page.unroute('**/api/voice/profile');
+  for(const [profile,note] of [
+    [{status:'ready',hasVoice:true},/saved voice is ready/],
+    [{status:'submitting'},/not ready yet/],
+    [{status:'failed',failure:{retry_allowed:false}},/needs a review/]
+  ]){
+   await page.route('**/api/voice/profile',r=>r.fulfill({json:profile}));
+   await ask('voice');assert.match(await detail.innerText(),note);
+   assert.doesNotMatch(await detail.innerText(),/Verify & Create Persona/);
+   await help.locator('.support-close').click();await page.unroute('**/api/voice/profile');
+  }
   assert(!requests.some(p=>p.endsWith('/support/chat')));
   await context.clearCookies();
   await login(true,'new-creator-two@fixture.invalid');

@@ -139,22 +139,35 @@ export async function guide(key,signal){
   ],[buy,...(owner?[purchaseHistory,song]:[['Creator sign-in','/join?role=artist&mode=signin&return=credits']])],['payment']);
  }
  if(key==='voice'){
-  const saved=profile?.hasVoice===true&&profile.status==='ready';
-  if(!saved&&caps?.voice_upload_available===false&&caps.voice_upload_verified!==true)
-   return advice('New voice uploads are unavailable right now. You can still check your saved profile or record your natural voice.',[],[['Open My Voice',voice],['Open Recording Studio','/studio/recording'],contact]);
-  return advice(saved?'Your saved voice is ready.':!profile||profile.status==='unavailable'?'I could not check your voice profile. Open My Voice and refresh.':
-   profile.status==='failed'?'Your profile was not accepted. Try a clear solo recording in a quiet room.':
-   profile.hasVoice||['pending','training','processing','uncertain'].includes(profile.status)?'Your voice is not ready yet. Tap Refresh status before trying again.':'Start with a clear recording of your own singing.',
-   saved?['Open My Voice and tap Use in Music. Enter your song details and check the saved voice before generating.']:
-   ['In My Voice, record yourself singing alone or upload your own MP3 or WAV. Listen back and confirm permission.',
-    'Tap Verify & Create Persona. When ready, tap Use in Music. A generated voice may sound different from your recording.'],
-   [['Open My Voice',voice],...(low?[buy]:[]),contact]);
+  const openVoice=['Open My Voice',voice];
+  if(profile?.hasVoice===true&&profile.status==='ready')
+   return advice('Your saved voice is ready.',[
+    'Open My Voice and tap Use in Music. Enter your song details and check the saved voice before generating.',
+    ...(low?['You need more available music credits before you generate.']:[])
+   ],[openVoice,...(low?[buy]:[]),contact]);
+  if(profile?.failure?.retry_allowed===false||profile?.status==='verification_required')
+   return advice('Your voice needs a review. Do not send another recording.',[
+    'Open My Voice and tap Refresh status. If it stays the same, contact support.'
+   ],[openVoice,contact]);
+  if(!['none','failed'].includes(profile?.status)){
+   const waiting=['pending','submitting','training','processing','uncertain','uploading'].includes(profile?.status);
+   return advice(waiting?'Your saved voice is not ready yet.':'I could not verify your voice profile.',[
+    'Open My Voice and tap Refresh status. Do not submit another recording while a request is in progress.'
+   ],[openVoice,contact]);
+  }
+  if(!caps?.voice_upload_available&&!caps?.voice_upload_verified)
+   return advice('I could not confirm that new voice uploads are available. You can still record your natural voice.',[],[openVoice,['Open Recording Studio','/studio/recording'],contact]);
+  return advice(profile.status==='failed'?'Your profile was not accepted. Check the message in My Voice before trying again.':'Start with a clear recording of your own singing.',[
+   'In My Voice, record yourself singing alone or upload your own MP3 or WAV. Listen back and confirm permission.',
+   'Tap Verify & Create Persona. When ready, tap Use in Music. A generated voice may sound different from your recording.'
+  ],[openVoice,...(low?[buy]:[]),contact]);
  }
  const latest=latestSong(records?.generations?.[0]);
  if(key==='status')return advice(latest||(records?.generations?.length===0?'No generations appear in your history yet.':'I could not confirm your latest song status.'),[
   balance+'If Generate Music is unavailable, check your credits, song details, voice choice and permission boxes.',
   'If the problem continues, share the generation reference with support.'
  ],[generation,...(low?[buy]:[]),song,contact]);
+ if(low&&cat?.sales_available===false)return advice('You need more available credits. Credit sales are temporarily unavailable.',[latest||'You can still write your lyrics in Music Studio.'],[song,contact],['payment']);
  if(caps?.music_provider_configured===false)return advice('Music generation is temporarily unavailable.',[latest||'Try again later.'],[generation,contact]);
  const note=balance+(ready?'You have access to generate music.':low?pricing(cat)+' You need more available credits to generate.':'Check your available generations in Music Studio before submitting.');
  return advice(note,[...(latest&&records.generations[0].status!=='succeeded'?[latest]:[]),...createSteps],

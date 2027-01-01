@@ -879,7 +879,7 @@ async function route(focus=false){
   const socialRole=url.searchParams.get('social_role');if(['artist','listener'].includes(socialRole)&&session[socialRole]){activeAuthRole=socialRole;try{sessionStorage.setItem('lae_active_role',socialRole);}catch{}url.searchParams.delete('social_role');history.replaceState({},'',url.pathname+url.search+url.hash);}
   const guideRole=sessionVerified && (session[activeAuthRole]?activeAuthRole:session.artist?'artist':session.listener?'listener':null);
   guideAccount=guideRole && !session.admin && ['artist','listener'].includes(guideRole)
-    ? {role:guideRole,id:String(session[guideRole].id)} : null;
+    ? {role:guideRole,id:String(session[guideRole].id),welcome:session[guideRole].support_welcome===true} : null;
   notifyGuide();
   if(url.pathname==='/workspace'){const canonical=canonicalCreatorURL(url);url.search=canonical.search;history.replaceState({},'',url.pathname+url.search+url.hash);}
   const featureCapabilities=await api('/api/platform/capabilities').catch(()=>({}));if(!view.active())return;visibleFeatures=customerFeatures(featureCapabilities,{offline:offline.supported,offlineCached:!!offline.device,listenerAccount:!!session.listener,premiumActive:!!session.listener?.premium&&new Date(session.listener.premium.expires_at)>new Date()});hideInactiveFeatures(document,visibleFeatures);

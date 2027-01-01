@@ -97,9 +97,9 @@ document.addEventListener('lae-guide-account',async ({detail:account})=>{
  log.replaceChildren(text('p','Keep passwords and private details out of chat.','support-message assistant'));
  if(!panel.hidden)close();
  }
- if(!account)return;
+ if(!account?.welcome)return;
  try{
-  const response=await fetch('/api/platform/support/welcome',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(account)});
+  const response=await fetch('/api/platform/support/welcome',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:account.role,id:account.id})});
   if(response.ok&&(await response.json()).show===true&&owner===identity&&panel.hidden)welcome.hidden=false;
  }catch{/* Help remains available if the prompt cannot be checked. */}
 });
