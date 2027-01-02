@@ -33,7 +33,7 @@ test('external memberships: real database and Monnify adapter; all provider/stor
    assert.equal((await external.status(pool,buyer.id)).remaining_uploads,30);
    const bad=Buffer.from(audio);bad[60]=5;assert.equal((await api(started.data().audioUrl,bad,buyer.cookie,uuid(),'PUT',{'content-type':'audio/mpeg','content-length':String(bad.length)})).status,400);
    const published=await f.upload(buyer,code,input.title,audio);assert.equal(published.status,200,published.text);assert.equal((await external.status(pool,buyer.id)).remaining_uploads,29);
-   assert.equal((await api('/api/music/upload/finish',{id:started.data().id},buyer.cookie)).status,200);assert.equal((await external.status(pool,buyer.id)).remaining_uploads,29);
+   assert.equal((await api('/api/music/upload/finish',{gospelConfirmed:true,id:started.data().id},buyer.cookie)).status,200);assert.equal((await external.status(pool,buyer.id)).remaining_uploads,29);
    assert.equal((await pool.query('SELECT COUNT(*)::int AS n FROM external_upload_rights_declarations WHERE artist_id=$1',[buyer.id])).rows[0].n,1);
    await assert.rejects(require('../lib/finance').requestWithdrawal(pool,buyer.id,uuid(),'USD',100),e=>e.status===428);
    const documents=await api('/api/platform/external-uploads/documents',{filename:'License.pdf',mime:'application/pdf',data:Buffer.from('%PDF-1.7\nOriginal rights proof fixture').toString('base64')},buyer.cookie);assert.equal(documents.status,201,documents.text);

@@ -100,7 +100,7 @@ async function api(p, b) {
       title: "Saved complete song",
       genre: "Highlife",
       description: "Owned fixture",
-      gospelConfirmed:true,rightsConfirmed: true,
+      rightsConfirmed: true,
     },
     key = crypto.randomUUID();
   const release = await service.create(artist, key, input);
@@ -219,7 +219,7 @@ async function api(p, b) {
   );
   assert.equal(put.status, 200);
   assert.equal(
-    (await api("/api/music/upload/finish", { id: first.data.id })).r.status,
+    (await api("/api/music/upload/finish", {gospelConfirmed:true, id: first.data.id })).r.status,
     200,
   );
   console.log(

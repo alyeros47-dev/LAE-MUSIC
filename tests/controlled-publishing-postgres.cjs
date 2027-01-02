@@ -57,10 +57,10 @@ test('controlled publishing enforces generated ownership and exact audio without
    assert.deepEqual((await pool.query('SELECT * FROM generation_wallets WHERE creator_id=$1',[a.id])).rows,walletBefore);assert.equal((await api('/api/generation/code/check',{code:permit.uploadCode},a.cookie)).data.resumable,true);
    // A concurrent retry must not publish files that were never checked.
    onFullAudioRead=async()=>{const changed=await api('/api/music/upload/start',{...input,uploadCode:permit.uploadCode,coverMime:'image/webp',coverBytes:32},a.cookie);assert.equal(changed.status,201,JSON.stringify(changed.data));};
-   const raced=await api('/api/music/upload/finish',{id:trackId},a.cookie);assert.equal(raced.status,409,JSON.stringify(raced.data));assert.match(raced.data.error,/changed while/);assert.equal((await pool.query('SELECT status FROM music_tracks WHERE id=$1',[trackId])).rows[0].status,'pending_upload');
+   const raced=await api('/api/music/upload/finish',{gospelConfirmed:true,id:trackId},a.cookie);assert.equal(raced.status,409,JSON.stringify(raced.data));assert.match(raced.data.error,/changed while/);assert.equal((await pool.query('SELECT status FROM music_tracks WHERE id=$1',[trackId])).rows[0].status,'pending_upload');
    const finalRetry=await api('/api/music/upload/start',{...input,uploadCode:permit.uploadCode,coverMime:'image/jpeg',coverBytes:jpeg.length},a.cookie);assert.equal(finalRetry.status,201,JSON.stringify(finalRetry.data));assert.equal((await api(finalRetry.data.coverUrl,jpeg,a.cookie,'PUT',{'content-type':'image/jpeg'})).status,200);
-   const finished=await api('/api/music/upload/finish',{id:trackId},a.cookie);assert.equal(finished.status,200,JSON.stringify(finished.data));
-   assert.equal((await api('/api/music/upload/finish',{id:trackId},a.cookie)).data.already_published,true);
+   assert.equal((await api('/api/music/upload/finish',{id:trackId},a.cookie)).status,400);const finished=await api('/api/music/upload/finish',{gospelConfirmed:true,id:trackId},a.cookie);assert.equal(finished.status,200,JSON.stringify(finished.data));
+   assert.equal((await api('/api/music/upload/finish',{gospelConfirmed:true,id:trackId},a.cookie)).data.already_published,true);
    const row=(await pool.query('SELECT t.status,t.rights_confirmed_at,g.creator_id FROM music_tracks t JOIN generation_records g ON g.generated_track_id=t.id WHERE t.id=$1',[trackId])).rows[0];assert.equal((await pool.query('SELECT COUNT(*)::int n FROM listener_notifications WHERE track_id=$1 AND listener_id=$2',[trackId,follower.data.user.id])).rows[0].n,1);assert.equal(row.status,'published');assert(row.rights_confirmed_at);assert.equal(String(row.creator_id),String(a.id));
   });
   await t.test('M4A MIME aliases resume and upload the same authorized audio while preserving its stored format',async()=>{
@@ -69,13 +69,13 @@ test('controlled publishing enforces generated ownership and exact audio without
    const body={...input,title,audioMime:'audio/mp4',audioBytes:m4a.length,uploadCode:m4aPermit.uploadCode},first=await api('/api/music/upload/start',body,a.cookie);assert.equal(first.status,201,JSON.stringify(first.data));
    const retry=await api('/api/music/upload/start',{...body,audioMime:'audio/x-m4a'},a.cookie);assert.equal(retry.status,201,JSON.stringify(retry.data));assert.equal(String(retry.data.id),String(first.data.id));
    const put=await api(retry.data.audioUrl,m4a,a.cookie,'PUT',{'content-type':'audio/x-m4a'});assert.equal(put.status,200,JSON.stringify(put.data));const track=(await pool.query('SELECT audio_key,audio_mime FROM music_tracks WHERE id=$1',[retry.data.id])).rows[0];assert.equal(track.audio_mime,'audio/mp4');assert.equal(objects.get(track.audio_key).mime,'audio/mp4');
-   assert.equal((await api('/api/music/upload/finish',{id:retry.data.id},a.cookie)).status,200);assert.equal((await api('/api/music/upload/start',body,a.cookie)).status,409);
+   assert.equal((await api('/api/music/upload/finish',{gospelConfirmed:true,id:retry.data.id},a.cookie)).status,200);assert.equal((await api('/api/music/upload/start',body,a.cookie)).status,409);
   });
   await t.test('pre-existing external drafts cannot bypass policy through direct file or finish requests',async()=>{
    const external=(await pool.query("INSERT INTO music_tracks(creator_id,title,genre,audio_key,audio_mime,audio_bytes,rights_confirmed_at) VALUES($1,'Old pending external recording','Gospel','old/pending.mp3','audio/mpeg',2048,NOW()) RETURNING id",[a.id])).rows[0].id;
    const beforeCalls=storageCalls;
    assert.equal((await api('/api/music/upload/file?id='+external+'&kind=audio',audio,a.cookie,'PUT')).status,403);
-   assert.equal((await api('/api/music/upload/finish',{id:external},a.cookie)).status,403);
+   assert.equal((await api('/api/music/upload/finish',{gospelConfirmed:true,id:external},a.cookie)).status,403);
    assert.equal(storageCalls,beforeCalls);assert.equal((await pool.query('SELECT status FROM music_tracks WHERE id=$1',[external])).rows[0].status,'pending_upload');
   });
   await t.test('direct saved-Studio publication creates its generation record atomically and cannot bypass generation ownership',async()=>{

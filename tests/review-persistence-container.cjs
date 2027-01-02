@@ -171,7 +171,7 @@ async function boot(name) {
     );
     assert.equal(
       (
-        await api("/api/music/upload/finish", {
+        await api("/api/music/upload/finish", {gospelConfirmed:true,
           method: "POST",
           body: { id: track },
         })

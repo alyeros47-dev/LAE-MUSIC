@@ -7,6 +7,7 @@ const output=process.env.LAE_DASHBOARD_ARTIFACTS||'/tmp/lae-dashboard-screenshot
   const context=await browser.newContext({viewport:{width,height:1000},reducedMotion:'reduce'}),page=await context.newPage(),errors=[],failed=[];
   page.on('pageerror',error=>errors.push(error.message));
   page.on('response',r=>{if(r.status()>=400&&!r.url().includes('/api/platform/public-page'))failed.push([r.status(),new URL(r.url()).pathname]);});
+  await context.route('**/api/music/tracks/71/play',route=>route.request().method()==='POST'?route.fulfill({json:{ok:true}}):route.continue());
   await context.grantPermissions(['clipboard-read','clipboard-write']);
   const check=async()=>{await page.locator('.skeleton-page').waitFor({state:'detached'});assert(!/This page is taking a moment|Sign in to continue|\bNaN\b|\bundefined\b/.test(await page.locator('#page').innerText()));assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'horizontal overflow at '+page.url());};
   await page.goto(origin+'/inspection?role=artist');await page.locator('.dashboard-stats').waitFor();await check();
