@@ -60,7 +60,7 @@ test('owner snapshot and first-200 artist launch promotion',async t=>{
    const credits=require('../lib/credits'),k=key(),reserved=await credits.reserveLyrics(pool,owner,k,{idea:'Owner lyrics'},{requireArtistPackage:true});
    await credits.refundLyrics(pool,owner,reserved.reference,k);assert.equal((await pool.query('SELECT credits FROM generation_wallets WHERE creator_id=$1',[owner])).rows[0].credits,8,'zero-cost owner refunds cannot mint wallet credits');
   });
-  const input={title:'Original external owner song',genre:'Gospel Praise',audioMime:'audio/mpeg',audioBytes:audio.length,rightsConfirmed:true};
+  const input={title:'Original external owner song',genre:'Gospel Praise',audioMime:'audio/mpeg',audioBytes:audio.length,gospelConfirmed:true,rightsConfirmed:true};
   await t.test('owner external recordings publish without codes, while copyright confirmation stays mandatory',async()=>{
    assert.equal((await api('/api/music/upload/start',{...input,rightsConfirmed:false},ownerCookie)).status,400);
    for(let n=0;n<8;n++){const start=await api('/api/music/upload/start',{...input,title:input.title+' '+n},ownerCookie);assert.equal(start.status,201,JSON.stringify(start.data));assert.equal((await api(start.data.audioUrl,audio,ownerCookie,'PUT')).status,200);const done=await api('/api/music/upload/finish',{id:start.data.id},ownerCookie);assert.equal(done.status,200,JSON.stringify(done.data));}

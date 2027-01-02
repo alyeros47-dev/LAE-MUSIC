@@ -25,6 +25,6 @@ test('review upload entry rejects code-free external recordings even during comp
  assert(!calls.some(q=>/INSERT INTO music_tracks|UPDATE generation_records/.test(q)));
 });
 test('Gospel configuration and own-lyrics workflow are unchanged by publishing policy',()=>{
- const catalogue=require('../lib/studio-launch').catalogue();assert.equal(catalogue.categories.length,14);assert.equal(catalogue.styles.length,70);assert.equal(catalogue.launch,'gospel-phase-one');
+ const catalogue=require('../lib/studio-launch').catalogue();assert.equal(catalogue.categories.filter(c=>c.department_id==='gospel').length,14);assert.equal(catalogue.styles.filter(s=>s.department_id==='gospel').length,70);
  assert.equal(require('../lib/partner-policy').historicalDisclosure.direct_rates.artist_subscription.professional,25);
 });

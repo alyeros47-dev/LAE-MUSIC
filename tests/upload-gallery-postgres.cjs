@@ -4,7 +4,7 @@ const {fixture}=require('./external-upload-fixture.cjs');
 (async()=>{const f=await fixture();try{
  const owner=await f.register('Gallery owner'),other=await f.register('Gallery regular');await f.pool.query('INSERT INTO artist_owner_access(artist_id) VALUES($1)',[owner.id]);
  const audio=fs.readFileSync('tests/fixtures/offline-tone.mp3'),art=Buffer.alloc(128);Buffer.from('89504e470d0a1a0a','hex').copy(art);
- const digest=b=>crypto.createHash('sha256').update(b).digest('hex'),key=f.uuid(),input={title:'Dá Mi Padà (Restore Me)',genre:'Gospel Worship',description:'Original rights-holder recording',audioMime:'audio/mpeg',audioBytes:audio.length,coverMime:'image/png',coverBytes:art.length,rightsConfirmed:true,audioSha256:digest(audio)};
+ const digest=b=>crypto.createHash('sha256').update(b).digest('hex'),key=f.uuid(),input={title:'Dá Mi Padà (Restore Me)',genre:'Gospel Worship',description:'Original rights-holder recording',audioMime:'audio/mpeg',audioBytes:audio.length,coverMime:'image/png',coverBytes:art.length,gospelConfirmed:true,rightsConfirmed:true,audioSha256:digest(audio)};
  // Reproduce the pre-fix production state: the audio reached storage, artwork did not.
  const existing=(await f.pool.query("INSERT INTO music_tracks(creator_id,title,genre,audio_key,audio_mime,audio_bytes,cover_key,cover_mime,rights_confirmed_at) VALUES($1,$2,'Gospel Worship','music/owner/saved.mp3','audio/mpeg',$3,'covers/owner/missing.png','image/png',NOW()) RETURNING id",[owner.id,input.title,audio.length])).rows[0].id;
  f.objects.set('/external-ci/music/owner/saved.mp3',{bytes:audio,type:'audio/mpeg'});

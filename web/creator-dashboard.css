@@ -159,3 +159,34 @@ body.has-player #customer-support .support-window{bottom:calc(var(--player) + 12
 /* Keep the account control reachable while music is playing. */
 body.has-player .sidebar{bottom:var(--player);height:auto;max-height:calc(100dvh - var(--player));overflow-y:auto;padding-bottom:16px}
 .sidebar-bottom{flex-shrink:0}
+
+.create-home{max-width:1130px;margin:clamp(20px,5vh,75px) auto 60px}
+.create-home header,.creator-shortcuts{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px}
+.create-home header{justify-content:space-between;margin-bottom:clamp(20px,4vw,44px)}
+.create-home h1{font:normal clamp(38px,5vw,72px)/1.08 Georgia,serif;letter-spacing:-.05em;margin:0}
+.create-home em,.create-home header a,.creator-shortcuts a,.creator-shortcuts summary{color:#ffd279}
+.create-home header a{font-weight:600;padding:12px 0}
+.create-home header span{margin-right:6px}
+.create-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.create-pair>a{display:flex;flex-direction:column;padding:clamp(22px,3vw,42px);background:radial-gradient(ellipse 70% 52% at 50% 18%,#412c13,transparent),linear-gradient(155deg,#1d1b1b,#101012);border:1px solid #53402a;border-radius:24px;color:#fff9ee;overflow:hidden}
+.create-pair>a:hover,.create-pair>a:focus-visible{border-color:#ffd279}
+.create-pair svg{display:block;width:100%;height:clamp(134px,16vw,210px);color:#ffcd69;filter:drop-shadow(0 0 12px #f8a12b4d);margin-bottom:18px}
+.create-pair h2{font-size:clamp(23px,2.2vw,34px);letter-spacing:-.035em;line-height:1.16;margin:0}
+.create-pair p{color:#cbc8c5;margin:12px 0 28px;line-height:1.55;max-width:38ch}
+.create-pair a>span{display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:12px;padding:13px 18px;font-weight:700;color:#231606;background:linear-gradient(110deg,#ffe5a1,#f3b444);margin-top:auto}
+.create-pair b{font-size:21px}
+.creator-shortcuts{margin:12px 0 22px;font-size:14px}
+.creator-shortcuts summary{cursor:pointer}
+.creator-shortcuts details a{display:block;padding-top:12px}
+.auth-layout.return-to-song{display:block;max-width:500px;margin:auto}
+.return-to-song .auth-story,.return-to-song .role-picker[hidden]{display:none}
+.auth-panel .social-sign-in [data-social-provider=google]{flex-basis:100%}
+@media(max-width:760px){
+ .create-home{margin-top:10px}
+ .create-home header{gap:0;margin-bottom:10px}
+ .create-pair{grid-template-columns:1fr;gap:14px}
+ .create-pair>a{padding:16px 20px 20px;border-radius:18px}
+ .create-pair svg{height:84px;margin-bottom:10px}
+ .create-pair p{margin:6px 0 16px;font-size:15px}
+ .create-pair a>span{padding:10px 14px;font-size:15px}
+}

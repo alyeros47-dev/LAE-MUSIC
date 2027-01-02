@@ -100,7 +100,7 @@ async function api(p, b) {
       title: "Saved complete song",
       genre: "Highlife",
       description: "Owned fixture",
-      rightsConfirmed: true,
+      gospelConfirmed:true,rightsConfirmed: true,
     },
     key = crypto.randomUUID();
   const release = await service.create(artist, key, input);
@@ -191,7 +191,7 @@ async function api(p, b) {
     audioBytes: audio.length,
     coverMime: null,
     coverBytes: 0,
-    rightsConfirmed: true,
+    gospelConfirmed:true,rightsConfirmed: true,
     uploadCode: code,
   };
   const first = await api("/api/music/upload/start", upload);

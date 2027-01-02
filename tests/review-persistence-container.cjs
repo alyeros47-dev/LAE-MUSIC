@@ -154,7 +154,7 @@ async function boot(name) {
         genre: "Highlife",
         audioMime: "audio/mpeg",
         audioBytes: audio.length,
-        rightsConfirmed: true,
+        gospelConfirmed:true,rightsConfirmed: true,
       },
     });
     assert.equal(started.status, 200);

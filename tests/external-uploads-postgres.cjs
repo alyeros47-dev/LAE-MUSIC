@@ -28,7 +28,7 @@ test('external memberships: real database and Monnify adapter; all provider/stor
    const request=uuid(),issued=await api('/api/platform/external-uploads/codes',{},buyer.cookie,request);assert.equal(issued.status,201,issued.text);const code=issued.data().uploadCode;
    assert.equal((await api('/api/platform/external-uploads/codes',{},buyer.cookie,request)).data().uploadCode,code);assert.equal((await external.status(pool,buyer.id)).remaining_uploads,30);
    await assert.rejects(external.codeStatus(pool,other.id,code));
-   const input={uploadCode:code,title:'External Gospel Original',genre:'Gospel Praise',audioMime:'audio/mpeg',audioBytes:audio.length,audioSha256:crypto.createHash('sha256').update(audio).digest('hex'),rightsConfirmed:false};
+   const input={uploadCode:code,title:'External Gospel Original',genre:'Gospel Praise',audioMime:'audio/mpeg',audioBytes:audio.length,audioSha256:crypto.createHash('sha256').update(audio).digest('hex'),gospelConfirmed:true,rightsConfirmed:false};
    assert.equal((await api('/api/music/upload/start',input,buyer.cookie)).status,400);input.rightsConfirmed=true;const started=await api('/api/music/upload/start',input,buyer.cookie);assert.equal(started.status,201,started.text);
    assert.equal((await external.status(pool,buyer.id)).remaining_uploads,30);
    const bad=Buffer.from(audio);bad[60]=5;assert.equal((await api(started.data().audioUrl,bad,buyer.cookie,uuid(),'PUT',{'content-type':'audio/mpeg','content-length':String(bad.length)})).status,400);

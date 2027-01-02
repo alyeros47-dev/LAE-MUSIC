@@ -25,7 +25,7 @@ test('controlled publishing enforces generated ownership and exact audio without
   const a=await register('controlled-owner'),b=await register('controlled-other');
   const follower=await api('/api/listener/register',{name:'Policy listener',country:'Nigeria',email:'follower@controlled-publishing.invalid',password:'ControlledPublishingPassword123',confirmPassword:'ControlledPublishingPassword123'});assert.equal(follower.status,201);await pool.query('INSERT INTO listener_favorite_artists(listener_id,artist_id) VALUES($1,$2)',[follower.data.user.id,a.id]);
   const legacy=(await pool.query("INSERT INTO music_tracks(creator_id,title,genre,audio_key,audio_mime,audio_bytes,status,published_at) VALUES($1,'Existing preserved recording','Gospel','legacy/preserved.mp3','audio/mpeg',2048,'published',NOW()-INTERVAL '10 days') RETURNING *",[a.id])).rows[0];objects.set(legacy.audio_key,{bytes:audio,mime:'audio/mpeg'});
-  const input={title:'Studio original',genre:'Gospel Praise',description:'Original Studio song',audioMime:'audio/mpeg',audioBytes:audio.length,rightsConfirmed:true};
+  const input={title:'Studio original',genre:'Gospel Praise',description:'Original Studio song',audioMime:'audio/mpeg',audioBytes:audio.length,gospelConfirmed:true,rightsConfirmed:true};
   let permit,trackId;
   await t.test('active paid packages and forged flags cannot authorize a code-free external upload',async()=>{
    for(const extra of [{},{generated:true,studioOnly:false,source:'studio',generation_id:1,externalUploadsEnabled:true,plan:'professional'}]){const r=await api('/api/music/upload/start',{...input,...extra},a.cookie);assert.equal(r.status,403,JSON.stringify(r.data));assert.match(r.data.error,/separate external-upload package and its account-linked codes/);}
@@ -82,14 +82,15 @@ test('controlled publishing enforces generated ownership and exact audio without
    const task='direct_studio_task_123456',clip='direct_studio_clip_123456';await pool.query("INSERT INTO sonic_test_tasks(task_id,creator_id,status) VALUES($1,$2,'succeeded')",[task,a.id]);
    const releases=require('../lib/studio-releases').createStudioReleases({pool,env:{GENERATED_MEDIA_ALLOWED_HOSTS:'fixture.invalid'},provider:{configured:()=>true,clips:async()=>[{clip_id:clip,audio_url:'https://fixture.invalid/owned.mp3'}]},store:{configured:()=>true,put:async(k,v)=>objects.set(k,{bytes:v.bytes,mime:v.mime})},download:async()=>({bytes:audio,mime:'audio/mpeg',extension:'mp3'})});
    const draft=await releases.create(a.id,key(),{task_id:task,clip_id:clip,title:'Direct Studio original',genre:'Gospel',rightsConfirmed:true});await releases.processNext();
-   assert.equal((await api('/api/platform/studio/releases/'+draft.id+'/publish',{rightsConfirmed:false},a.cookie)).status,400);
-   assert.equal((await api('/api/platform/studio/releases/'+draft.id+'/publish',{rightsConfirmed:true},b.cookie)).status,404);
-   const published=await api('/api/platform/studio/releases/'+draft.id+'/publish',{rightsConfirmed:true},a.cookie);assert.equal(published.status,200,JSON.stringify(published.data));
+   assert.equal((await api('/api/platform/studio/releases/'+draft.id+'/publish',{gospelConfirmed:true,rightsConfirmed:false},a.cookie)).status,400);
+   assert.equal((await api('/api/platform/studio/releases/'+draft.id+'/publish',{gospelConfirmed:true,rightsConfirmed:true},b.cookie)).status,404);
+   assert.equal((await api('/api/platform/studio/releases/'+draft.id+'/publish',{rightsConfirmed:true},a.cookie)).status,400);
+   const published=await api('/api/platform/studio/releases/'+draft.id+'/publish',{gospelConfirmed:true,rightsConfirmed:true},a.cookie);assert.equal(published.status,200,JSON.stringify(published.data));
    const g=(await pool.query('SELECT g.* FROM generation_records g JOIN music_tracks t ON t.id=g.generated_track_id WHERE t.studio_release_id=$1',[draft.id])).rows[0];assert(g);assert.equal(String(g.creator_id),String(a.id));assert(g.used_at);assert.equal((await codes.authorization(pool,a.id,g.id)).task_id,task);
    // A failed task with an otherwise ready saved draft cannot be published.
    const task2='failed_studio_task_123456';await pool.query("INSERT INTO sonic_test_tasks(task_id,creator_id,status) VALUES($1,$2,'failed')",[task2,a.id]);
    const invalid=(await pool.query("INSERT INTO studio_releases(artist_id,task_id,clip_id,title,genre,status,rights_confirmed_at,audio_key,audio_mime,audio_bytes,audio_sha256) VALUES($1,$2,'invalid_clip_123456','Invalid draft','Gospel','ready',NOW(),'fixture/invalid.mp3','audio/mpeg',2048,$3) RETURNING id",[a.id,task2,crypto.createHash('sha256').update(audio).digest('hex')])).rows[0].id;
-   assert.equal((await api('/api/platform/studio/releases/'+invalid+'/publish',{rightsConfirmed:true},a.cookie)).status,403);
+   assert.equal((await api('/api/platform/studio/releases/'+invalid+'/publish',{gospelConfirmed:true,rightsConfirmed:true},a.cookie)).status,403);
   });
   await t.test('existing published songs, files, accounts and metadata remain readable and unchanged',async()=>{
    const now=(await pool.query('SELECT * FROM music_tracks WHERE id=$1',[legacy.id])).rows[0];assert.deepEqual(now,legacy);assert(objects.has(legacy.audio_key));

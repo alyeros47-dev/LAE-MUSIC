@@ -187,7 +187,7 @@ test("upload preparation requires sign-in, same origin, ownership rights and val
           genre: "Highlife",
           audioMime: "text/html",
           audioBytes: 1024,
-          rightsConfirmed: true,
+          gospelConfirmed:true,rightsConfirmed: true,
           uploadCode: "A".repeat(36),
         }),
         json() {},
