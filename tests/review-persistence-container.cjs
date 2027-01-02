@@ -154,7 +154,7 @@ async function boot(name) {
         genre: "Highlife",
         audioMime: "audio/mpeg",
         audioBytes: audio.length,
-        rightsConfirmed: true,
+        gospelConfirmed:true,rightsConfirmed: true,
       },
     });
     assert.equal(started.status, 200);
@@ -171,7 +171,7 @@ async function boot(name) {
     );
     assert.equal(
       (
-        await api("/api/music/upload/finish", {
+        await api("/api/music/upload/finish", {gospelConfirmed:true,
           method: "POST",
           body: { id: track },
         })

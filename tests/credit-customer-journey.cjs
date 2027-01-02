@@ -58,8 +58,8 @@ const {runtime}=require('./runtime.cjs'),{launchBrowser}=require('./browser-engi
    const path=new URL(r.url()).pathname;
    if(r.status()>=400&&/^\/api\/(music\/sonic|platform\/(payments|checkout|credits))/.test(path))errors.push([path,r.status()]);
   });
-  const login=async (register,mail=email)=>{
-   await page.goto(origin+'/join?role=artist&mode='+(register?'register':'signin'));
+  const login=async (register,mail=email,resuming=false)=>{
+   if(!resuming)await page.goto(origin+'/join?role=artist&mode='+(register?'register':'signin'));
    const form=page.locator('#auth-form');
    if(register){
     await form.locator('[name=name]').fill('New Test Creator');
@@ -70,7 +70,7 @@ const {runtime}=require('./runtime.cjs'),{launchBrowser}=require('./browser-engi
    await form.locator('[name=email]').fill(mail);
    await form.locator('[name=password]').fill(password);
    await form.locator('button[type=submit],button:not([type])').last().click();
-   await page.waitForURL('**/workspace*');
+   await page.waitForURL(resuming?'**/studio?tab=music*':'**/workspace*');
    console.log('PASS mobile',register?'registration':'sign in');
   };
   const help=page.locator('#customer-support');
@@ -86,7 +86,33 @@ const {runtime}=require('./runtime.cjs'),{launchBrowser}=require('./browser-engi
    await link.click();await page.waitForURL(origin+path);
    await help.locator('.support-window').waitFor({state:'hidden'});
   };
-  await login(true);
+  await page.goto(origin+'/');
+  await page.locator('.create-pair').waitFor();
+  assert.equal(await page.locator('dialog[open]').count(),0);
+  assert.equal(await page.locator('.create-pair a').nth(1).getAttribute('href'),'/studio/recording');
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.locator('.create-pair a').first().click();
+  await page.waitForURL('**/studio?tab=music');
+  const guest=page.locator('#studio-form');
+  await guest.locator('[value=instrumental]').check();
+  await guest.locator('[name=instrumentalDescription]').fill('Upbeat bass and piano with brass');
+  await guest.locator('[value=vocals]').check();
+  await guest.locator('[name=title]').fill('Morning');
+  await guest.locator('#studio-voice-choice').selectOption('female');
+  const lyrics='Thank you for the joyful morning and for the promise of the day',style='Joyful gospel praise with acoustic guitar';
+  await guest.locator('[name=lyrics]').fill(lyrics);
+  await guest.locator('[name=style]').fill(style);
+  await guest.locator('[type=submit]').click();
+  await page.waitForURL('**/join?**');
+  assert.equal(submissions,0);
+  await login(true,email,true);
+  await page.waitForSelector('#studio-top-up');
+  assert.equal(await guest.locator('[name=lyrics]').inputValue(),lyrics);
+  assert.equal(await guest.locator('#studio-voice-choice').inputValue(),'female');
+  assert.equal(await guest.locator('[name=rights]').isChecked(),false);
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('lae_guest_song_v1')),null);
+  console.log('PASS mobile guest song through registration');
+
   await help.locator('.guide-welcome').waitFor();
   await help.getByText('Show Me How').click();
   await detail.locator('a[href="/credits"]').waitFor();
@@ -119,9 +145,8 @@ const {runtime}=require('./runtime.cjs'),{launchBrowser}=require('./browser-engi
   await page.click('#open-menu');await page.click('#sidebar a[href="/studio"]');
   const song=page.locator('#studio-form');
   await song.waitFor();
-  const lyrics='Thank you for the joyful morning and for the promise of the day',style='Joyful gospel praise with acoustic guitar';
-  await song.locator('[name=lyrics]').fill(lyrics);
-  await song.locator('[name=style]').fill(style);
+  assert.equal(await song.locator('[name=lyrics]').inputValue(),lyrics);
+  assert.equal(await song.locator('[name=style]').inputValue(),style);
   assert(await song.locator('[type=submit]').isDisabled());
   const packages=async ()=>{
    await page.waitForSelector('#credit-purchase');

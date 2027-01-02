@@ -58,7 +58,7 @@ function tone(){const rate=8000,count=rate*6,b=Buffer.alloc(44+count*2);b.write(
     return send({});
    });
    let directBlocked=false;await page.route('**/tone.mp3',route=>directBlocked?route.abort('failed'):route.fulfill({contentType:'audio/mpeg',body:audio}));
-   await page.goto(origin);await page.getByRole('button',{name:'Play Background song 1',exact:true}).click();
+   await page.goto(origin+'/discover');await page.getByRole('button',{name:'Play Background song 1',exact:true}).click();
    await page.waitForFunction(()=>!document.getElementById('audio').paused&&document.getElementById('audio').currentTime>0);
    await page.waitForFunction(()=>document.getElementById('audio').readyState>=2);
    // Require actual byte buffering before the app loses visibility.

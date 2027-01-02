@@ -26,7 +26,7 @@ const { launchBrowser } = require("./browser-engine.cjs");
       await page
         .getByLabel("Email address", { exact: true })
         .fill("fresh-" + crypto.randomUUID() + "@ci.invalid");
-      await page.getByLabel("Country", { exact: true }).fill("Nigeria");
+      await page.getByLabel("Country (optional)", { exact: true }).fill("Nigeria");
       await page
         .getByLabel("Password", { exact: true })
         .fill("FreshReviewPassword123");

@@ -10,9 +10,9 @@ test('instrumentals use documented Sonic description mode without lyrics or a pe
  assert.equal(payload.gpt_description_prompt,I.DIRECTION+brief.style);
  for(const key of ['prompt','persona_id','vocal_gender','auto_lyrics'])assert(!Object.hasOwn(payload,key));
 });
-test('instrumental limits preserve the complete brief and Gospel direction within the provider limit',()=>{
+test('instrumental limits preserve the complete brief and no-vocals direction within the provider limit',()=>{
  const style='p'.repeat(I.MAX_DESCRIPTION);assert.equal(I.prepare({...brief,style}).style,style);
- assert(I.providerRequest({title:brief.title,style,duration:360}).gpt_description_prompt.length<=400);
+ assert(!I.providerRequest({title:brief.title,style,duration:360}).gpt_description_prompt.includes("Gospel"));assert(I.providerRequest({title:brief.title,style,duration:360}).gpt_description_prompt.length<=400);
  for(const extra of [{style:'short'},{style:style+'x'},{rightsConfirmed:false},{title:'x'},{generationMode:'unexpected'},{musicDnaStyle:'not-a-gospel-profile'}])assert.throws(()=>I.prepare({...brief,...extra}),e=>e.status===400);
  assert.equal(I.prepare({}),null);assert.equal(I.prepare({generationMode:'vocals'}),null);
 });

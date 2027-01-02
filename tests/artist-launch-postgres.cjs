@@ -60,10 +60,10 @@ test('owner snapshot and first-200 artist launch promotion',async t=>{
    const credits=require('../lib/credits'),k=key(),reserved=await credits.reserveLyrics(pool,owner,k,{idea:'Owner lyrics'},{requireArtistPackage:true});
    await credits.refundLyrics(pool,owner,reserved.reference,k);assert.equal((await pool.query('SELECT credits FROM generation_wallets WHERE creator_id=$1',[owner])).rows[0].credits,8,'zero-cost owner refunds cannot mint wallet credits');
   });
-  const input={title:'Original external owner song',genre:'Gospel Praise',audioMime:'audio/mpeg',audioBytes:audio.length,rightsConfirmed:true};
+  const input={title:'Original external owner song',genre:'Gospel Praise',audioMime:'audio/mpeg',audioBytes:audio.length,gospelConfirmed:true,rightsConfirmed:true};
   await t.test('owner external recordings publish without codes, while copyright confirmation stays mandatory',async()=>{
    assert.equal((await api('/api/music/upload/start',{...input,rightsConfirmed:false},ownerCookie)).status,400);
-   for(let n=0;n<8;n++){const start=await api('/api/music/upload/start',{...input,title:input.title+' '+n},ownerCookie);assert.equal(start.status,201,JSON.stringify(start.data));assert.equal((await api(start.data.audioUrl,audio,ownerCookie,'PUT')).status,200);const done=await api('/api/music/upload/finish',{id:start.data.id},ownerCookie);assert.equal(done.status,200,JSON.stringify(done.data));}
+   for(let n=0;n<8;n++){const start=await api('/api/music/upload/start',{...input,title:input.title+' '+n},ownerCookie);assert.equal(start.status,201,JSON.stringify(start.data));assert.equal((await api(start.data.audioUrl,audio,ownerCookie,'PUT')).status,200);const done=await api('/api/music/upload/finish',{gospelConfirmed:true,id:start.data.id},ownerCookie);assert.equal(done.status,200,JSON.stringify(done.data));}
    assert.equal((await pool.query("SELECT COUNT(*)::int n FROM music_tracks WHERE creator_id=$1 AND status='published'",[owner])).rows[0].n,8);
   });
   const fresh=await register('first_artist');let task,permits;
@@ -99,7 +99,7 @@ test('owner snapshot and first-200 artist launch promotion',async t=>{
    assert.notEqual(permits[0].uploadCode,permits[1].uploadCode);assert.notEqual(permits[0].generation_id,permits[1].generation_id);
    const start=await api('/api/music/upload/start',{...input,title:'Free track 0',uploadCode:permits[0].uploadCode},fresh.cookie);assert.equal(start.status,201,JSON.stringify(start.data));
    assert.equal((await api(start.data.audioUrl,Buffer.alloc(audio.length,9),fresh.cookie,'PUT')).status,400,'generation checksum cannot be bypassed');
-   assert.equal((await api(start.data.audioUrl,audio,fresh.cookie,'PUT')).status,200);assert.equal((await api('/api/music/upload/finish',{id:start.data.id},fresh.cookie)).status,200);
+   assert.equal((await api(start.data.audioUrl,audio,fresh.cookie,'PUT')).status,200);assert.equal((await api('/api/music/upload/finish',{gospelConfirmed:true,id:start.data.id},fresh.cookie)).status,200);
    const releases=require('../lib/studio-releases').createStudioReleases({pool,env:{GENERATED_MEDIA_ALLOWED_HOSTS:'fixture.invalid'},provider:{...provider,configured:()=>true},store:{configured:()=>true,put:async()=>{}},download:async()=>({bytes:audio,mime:'audio/mpeg',extension:'mp3'})});
    const draft=await releases.create(fresh.id,key(),{task_id:task,clip_id:task+'_clip_1',title:'Free track 1',genre:'Gospel',rightsConfirmed:true});await releases.processNext();
    const published=await releases.publish(fresh.id,draft.id,key(),true);assert(published.track_id);

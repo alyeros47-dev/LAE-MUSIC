@@ -22,20 +22,20 @@ function codeFixture(){
  const options={pool,artistId:7,taskId:'task_test_123456',clipId:song.clip_id,provider:{clips:async()=>{clips++;return [song];}},download:async()=>{downloads++;return {bytes:audio};}};
  return {pool,audio,options,setCompleted:value=>completed=value,counts:()=>({clips,downloads,records})};
 }
-test('launch catalogue exposes exactly Gospel G1–G14 / 70 styles while all 215 profiles remain intact',()=>{
+test('creation catalogue exposes all 215 profiles including all approved styles',()=>{
  const c=launch.catalogue(),all=dna.catalogue();assert.equal(all.styles.length,215);assert.equal(all.categories.length,43);
- assert.deepEqual(c.departments.map(d=>d.id),['gospel']);assert.equal(c.categories.length,14);assert.equal(c.styles.length,70);
+ assert.deepEqual(c.departments.map(d=>d.id),all.departments.map(d=>d.id));assert.equal(c.categories.length,43);assert.equal(c.styles.length,215);
  for(let n=1;n<=14;n++)assert.equal(c.styles.filter(s=>s.id.startsWith('G'+n+'-')).length,5);
  assert.equal(c.moods.length,4);assert.deepEqual(c.voices,all.voices);assert.deepEqual(c.languages,all.languages);
- assert(!JSON.stringify(c).includes('Western & International'));assert(!JSON.stringify(c).includes('R7-01'));
- assert.equal(launch.legacyCatalogue().secular.length,0);
+ assert(JSON.stringify(c).includes('western-international'));assert(JSON.stringify(c).includes('R7-01'));
+ assert(launch.legacyCatalogue().secular.length>0);
 });
-test('archived style IDs cannot bypass the launch gate',()=>{
- for(const s of dna.catalogue().styles)if(s.department_id==='gospel')assert.doesNotThrow(()=>launch.assertStyle(s.id));else assert.throws(()=>launch.assertStyle(s.id),e=>e.status===400);
+test('only known style IDs pass validation',()=>{
+ for(const s of dna.catalogue().styles)assert.doesNotThrow(()=>launch.assertStyle(s.id));assert.throws(()=>launch.assertStyle('unknown'),e=>e.status===400);
 });
-test('own-lyrics adapter compiles all 70 Gospel styles × four moods within the existing music-provider limit',()=>{
+test('own-lyrics adapter compiles all approved styles × four moods within the existing music-provider limit',()=>{
  for(const s of launch.catalogue().styles)for(const m of launch.catalogue().moods){const text=launch.ownLyricsStyle({...own,musicDnaStyle:s.id,musicDnaMood:m.id},7,key);assert(text.length<=1000);assert(text.includes(s.name));assert(text.includes(m.name));assert(text.includes('Voice: female'));assert(text.includes('Yoruba'));assert(/\d+ BPM/.test(text));}
- assert.throws(()=>launch.ownLyricsStyle({...own,musicDnaStyle:'S1-01'},7,key),e=>e.status===400);
+ assert.throws(()=>launch.ownLyricsStyle({...own,musicDnaStyle:'unknown'},7,key),e=>e.status===400);
 });
 test('custom styles preserve the customer instructions, language, voice and all four moods without calling a lyrics provider',()=>{
  for(const m of launch.catalogue().moods){const out=launch.ownLyricsStyle({...own,musicDnaMood:m.id},7,key);assert(out.startsWith(own.style));assert(out.includes(m.description));assert(out.includes('female'));assert(out.includes('Yoruba'));}
@@ -71,13 +71,13 @@ test('artist plan and annual quotas apply even when a generated-song code exists
  const db={query:async(sql)=>{if(sql.startsWith('SELECT 1 FROM artist_owner_access'))return {rowCount:0,rows:[]};if(sql.includes('artist_subscriptions'))return {rowCount:active?1:0,rows:active?[{id:3,plan:'starter',starts_at:new Date()}]:[]};if(sql.includes('membership_generation_terms'))return {rows:[{n:0}]};if(sql.includes('COUNT(*)'))return {rows:[{n:count}]};throw Error(sql);}};
  await assert.rejects(codes.requirePlan(db,7),e=>e.status===403);active=true;await codes.requirePlan(db,7);count=require('../lib/plans').starter.uploads;await assert.rejects(codes.requirePlan(db,7),e=>e.status===409);
 });
-test('actual lyrics route rejects hidden departments before reserving or calling the provider',async()=>{
- const r=await require('./lyrics-handler-fixture.cjs').handler({engine:dna,launchPolicy:true,payload:{musicDnaStyle:'S1-01',idea:'An original song about hope'},response:{}});
+test('actual lyrics route rejects unknown styles before reserving or calling the provider',async()=>{
+ const r=await require('./lyrics-handler-fixture.cjs').handler({engine:dna,launchPolicy:true,payload:{musicDnaStyle:'unknown',idea:'An original song about hope'},response:{}});
  assert.equal(r.result.status,400);assert.equal(r.counts.reserve,0);assert.equal(r.counts.post,0);
 });
-test('actual music route rejects missing own-lyrics consent and archived styles before any reservation',async()=>{
+test('actual music route rejects missing own-lyrics consent and unknown styles before any reservation',async()=>{
  const {sonicFlow}=require('./music-dna-audit-support.cjs');
- for(const change of [{rightsConfirmed:false},{musicDnaStyle:'W1-01'}]){const r=await sonicFlow({...own,...change});assert.equal(r.status,400);assert(!r.sent);assert(!r.calls.some(c=>c.sql.startsWith('INSERT INTO artist_studio_usage')));}
+ for(const change of [{rightsConfirmed:false},{musicDnaStyle:'unknown'}]){const r=await sonicFlow({...own,...change});assert.equal(r.status,400);assert(!r.sent);assert(!r.calls.some(c=>c.sql.startsWith('INSERT INTO artist_studio_usage')));}
 });
 test('generated audio is fingerprinted before storage PUT, preventing a concurrent replacement with different bytes',async()=>{
  const f=codeFixture();await codes.issue(f.options);const {Readable}=require('node:stream');const args={pool:f.pool,artistId:7,trackId:2,length:f.audio.length};

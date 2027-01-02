@@ -103,9 +103,10 @@ export async function guide(key,signal){
  if(!owner&&key!=='credits'){
   if(!session)return advice('I could not check your sign-in. Reconnect and try again.',[],[['My account','/account'],contact]);
   if(key==='payment')return advice('Use the Creator account that opened checkout. If you paid, do not pay again.',[],[['Sign in to check credits','/join?role=artist&mode=signin&return=credits'],contact]);
+  if(key==='music'&&!session.listener)return advice('Try the Music Studio before signing in.',['Choose a song or instrumental and describe your music. Sign in when you are ready to generate.'],[['Open Music Studio','/studio?tab=music']]);
   return creatorEntry(key);
  }
- if(key==='upload')return advice('Only publish music you have the rights to share.',[
+ if(key==='upload')return advice('Only publish Gospel music you have the rights to share.',[
   'If you see a credits or agreement screen, complete the required step first. Music made outside LAE-MUSIC needs separate upload access.',
   'For a generated song, open it in Generation history and choose Upload this song. For your own file, open Upload Music and check your upload access.',
   'Add the song details, follow the rights checks and review the release before publishing.'

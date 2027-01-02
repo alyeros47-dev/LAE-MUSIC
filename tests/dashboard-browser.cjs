@@ -7,6 +7,7 @@ const output=process.env.LAE_DASHBOARD_ARTIFACTS||'/tmp/lae-dashboard-screenshot
   const context=await browser.newContext({viewport:{width,height:1000},reducedMotion:'reduce'}),page=await context.newPage(),errors=[],failed=[];
   page.on('pageerror',error=>errors.push(error.message));
   page.on('response',r=>{if(r.status()>=400&&!r.url().includes('/api/platform/public-page'))failed.push([r.status(),new URL(r.url()).pathname]);});
+  await context.route('**/api/music/tracks/71/play',route=>route.request().method()==='POST'?route.fulfill({json:{ok:true}}):route.continue());
   await context.grantPermissions(['clipboard-read','clipboard-write']);
   const check=async()=>{await page.locator('.skeleton-page').waitFor({state:'detached'});assert(!/This page is taking a moment|Sign in to continue|\bNaN\b|\bundefined\b/.test(await page.locator('#page').innerText()));assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'horizontal overflow at '+page.url());};
   await page.goto(origin+'/inspection?role=artist');await page.locator('.dashboard-stats').waitFor();await check();
@@ -29,7 +30,7 @@ const output=process.env.LAE_DASHBOARD_ARTIFACTS||'/tmp/lae-dashboard-screenshot
   await page.goto(origin+'/account?tab=roles&role=artist&return=premium&plan=quarterly&ref=824');await page.locator('#account-roles-form').waitFor();for(const [key,value] of [['return','premium'],['plan','quarterly'],['ref','824']])assert.equal(new URL(page.url()).searchParams.get(key),value,'role linking must retain purchase/referral context');
   await page.goto(origin+'/account?role=artist');await page.locator('.dashboard-stats').waitFor();assert.equal(new URL(page.url()).pathname,'/workspace');
   if(width<700)await page.locator('#open-menu').click();await page.locator('.account-link').click();await page.locator('#password-form').waitFor();await page.goBack();await page.locator('.dashboard-stats').waitFor();assert.equal(new URL(page.url()).pathname,'/workspace','Back must leave settings, without an account redirect loop');
-  await page.getByRole('link',{name:'Create Music',exact:true}).click();await page.locator('#lyrics-studio-form').waitFor();assert.equal(new URL(page.url()).pathname,'/studio');assert(await page.locator('#music-studio-form').count()||await page.locator('#page textarea[name=lyrics]').count());
+  await page.getByRole('link',{name:'AI Music Generation',exact:true}).click();await page.locator('#studio-form').waitFor();assert.equal(new URL(page.url()).pathname,'/studio');assert(await page.locator('#music-studio-form').count()||await page.locator('#page textarea[name=lyrics]').count());
   for(const persona of ['affiliate','inactive-affiliate','paused-affiliate']){
    await page.goto(origin+'/inspection?role='+persona);await page.locator('.dashboard-stats').waitFor();if(width<700)await page.locator('[data-creator-menu]').click();await page.locator('.creator-nav a').filter({hasText:'Affiliate Dashboard'}).click();await page.locator('#affiliate-copy').waitFor();await check();
    await page.locator('#affiliate-copy').click();await page.waitForFunction(()=>document.querySelector('#affiliate-share-status').textContent.includes('copied'));assert.match(await page.locator('#affiliate-share-status').innerText(),/copied/);

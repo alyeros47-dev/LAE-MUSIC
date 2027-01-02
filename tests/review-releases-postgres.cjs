@@ -191,7 +191,7 @@ async function api(p, b) {
     audioBytes: audio.length,
     coverMime: null,
     coverBytes: 0,
-    rightsConfirmed: true,
+    gospelConfirmed:true,rightsConfirmed: true,
     uploadCode: code,
   };
   const first = await api("/api/music/upload/start", upload);
@@ -219,7 +219,7 @@ async function api(p, b) {
   );
   assert.equal(put.status, 200);
   assert.equal(
-    (await api("/api/music/upload/finish", { id: first.data.id })).r.status,
+    (await api("/api/music/upload/finish", {gospelConfirmed:true, id: first.data.id })).r.status,
     200,
   );
   console.log(
